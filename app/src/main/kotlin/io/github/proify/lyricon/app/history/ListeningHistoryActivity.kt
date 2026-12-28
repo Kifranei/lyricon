@@ -1,6 +1,16 @@
 package io.github.proify.lyricon.app.history
 
-import io.github.proify.lyricon.app.compose.Os4IconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.InputTransformation
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Bitmap
@@ -20,7 +30,6 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,11 +39,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.vector.ImageVector
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -42,9 +50,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,10 +67,8 @@ import io.github.proify.lyricon.app.activity.BaseActivity
 import io.github.proify.lyricon.app.bridge.LyriconBridge
 import io.github.proify.lyricon.app.bridge.history.HistoryContract
 import io.github.proify.lyricon.app.bridge.history.ListeningRules
-import io.github.proify.lyricon.app.compose.preference.IntInputPreference
 import io.github.proify.lyricon.app.compose.AppToolBarContainer
-import io.github.proify.lyricon.app.compose.OpaqueDropdownPopupTheme
-import io.github.proify.lyricon.app.compose.custom.miuix.extra.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import io.github.proify.lyricon.app.compose.preference.rememberBooleanPreference
 import io.github.proify.lyricon.common.PackageNames
 import kotlinx.coroutines.Dispatchers
@@ -72,27 +76,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Music
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.ZoomOut
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.Music1
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
@@ -129,7 +132,8 @@ private fun HistoryScreen(model: HistoryViewModel) {
     val periodLabels = listOf(stringResource(R.string.history_all_time), stringResource(R.string.history_today),
         stringResource(R.string.history_week), stringResource(R.string.history_month), stringResource(R.string.history_year))
     val periodValues = listOf(0, 1, 7, 30, 365)
-    val period = periodLabels[periodValues.indexOf(model.days).coerceAtLeast(0)]
+    val selectedPeriod = periodValues.indexOf(model.days).coerceAtLeast(0)
+    val period = periodLabels[selectedPeriod]
     val posterPeriodLabels = listOf(stringResource(R.string.history_last_12_hours), stringResource(R.string.history_last_1_day),
         stringResource(R.string.history_last_2_days), stringResource(R.string.history_last_3_days),
         stringResource(R.string.history_all_time))
@@ -185,20 +189,60 @@ private fun HistoryScreen(model: HistoryViewModel) {
         } else { poster = null }
     }
 
+    val playerSources = listOf<String?>(null) + model.sources
+    val playerLabels = listOf(stringResource(R.string.history_all_players)) + model.sources.map { packageLabel(context, it) }
+    val selectedPlayer = playerSources.indexOf(model.source).coerceAtLeast(0)
+    val filterDescription = stringResource(R.string.history_filter_summary, periodLabels[selectedPeriod], playerLabels[selectedPlayer])
+    val entries = listOf(
+        DropdownEntry(items = periodLabels.mapIndexed { index, label ->
+            DropdownItem(text = label, selected = index == selectedPeriod,
+                onClick = { model.filter(days = periodValues[index]) })
+        }),
+        DropdownEntry(items = playerLabels.mapIndexed { index, label ->
+            DropdownItem(text = label, selected = index == selectedPlayer,
+                onClick = { model.filter(source = playerSources[index]) })
+        })
+    )
+    val anchor = rememberGlassPopupAnchor()
+    var showFilter by remember { mutableStateOf(false) }
+    val filterIcon: @Composable (Modifier) -> Unit = { modifier ->
+        val color = if (selectedPeriod == 0 && model.source == null) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.primary
+        Icon(rememberSymbolPainter(MiuixIcons.Symbol.Filter), contentDescription = filterDescription,
+            tint = color, modifier = modifier.size(22.dp))
+    }
     AppToolBarContainer(title = stringResource(R.string.history_title), canBack = true, actions = {
-        HistoryFilter(model, periodLabels, periodValues)
-        IconButton(onClick = { settingsDialog = true }, modifier = Modifier.padding(start = 4.dp)) {
-            Icon(MiuixIcons.Settings, contentDescription = stringResource(R.string.history_settings),
+        GlassIconButton(
+            onClick = { showFilter = true },
+            modifier = Modifier.glassPopupAnchor(anchor, GlassTopAppBarDefaults.ButtonSize / 2),
+        ) {
+            filterIcon(Modifier.glassPopupAnchorContent(anchor))
+        }
+        GlassIconButton(onClick = { settingsDialog = true }, modifier = Modifier.padding(start = 4.dp)) {
+            Icon(rememberSymbolPainter(MiuixIcons.Symbol.Settings), contentDescription = stringResource(R.string.history_settings),
                 tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
         }
-        IconButton(onClick = { clearDialog = true }, enabled = !busy && model.sources.isNotEmpty(),
-            modifier = Modifier.padding(start = 8.dp, end = 12.dp)) {
-            Icon(MiuixIcons.Delete, contentDescription = stringResource(R.string.history_clear),
-                tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        if (!busy && model.sources.isNotEmpty()) {
+            GlassIconButton(onClick = { clearDialog = true }, modifier = Modifier.padding(start = 4.dp)) {
+                Icon(rememberSymbolPainter(MiuixIcons.Symbol.Delete), contentDescription = stringResource(R.string.history_clear),
+                    tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+            }
         }
+    }, overlay = {
+        GlassIconDropdownMenu(
+            show = showFilter,
+            onDismissRequest = { showFilter = false },
+            anchor = anchor,
+            anchorContent = { filterIcon(Modifier) },
+            entries = entries,
+            backdrop = LocalGlassBackdrop.current,
+            collapseOnSelection = false,
+            sizing = GlassPopupSizing(maxHeight = 480.dp),
+        )
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Card(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
+            Text(filterDescription, modifier = Modifier.padding(horizontal = 16.dp), maxLines = 1,
+                style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            GlassCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
                 SwitchPreference(title = stringResource(R.string.history_enable),
                     summary = stringResource(R.string.history_enable_summary), checked = enabled,
                     onCheckedChange = {
@@ -206,25 +250,21 @@ private fun HistoryScreen(model: HistoryViewModel) {
                         LyriconBridge.with(context).to(PackageNames.SYSTEM_UI).key(HistoryContract.REFRESH).send()
                     })
             }
-            TabRow(
+            GlassTabRow(
+                backdrop = null,
                 tabs = listOf(stringResource(R.string.history_stats), stringResource(R.string.history_recent), wallTitle),
-                selectedTabIndex = tab,
-                onTabSelected = { tab = it },
+                selectedIndex = tab,
+                onSelect = { tab = it },
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                colors = TabRowDefaults.tabRowColors(backgroundColor = Color.Transparent,
-                    contentColor = MiuixTheme.colorScheme.onSurface,
-                    selectedBackgroundColor = MiuixTheme.colorScheme.primary,
-                    selectedContentColor = MiuixTheme.colorScheme.onPrimary)
             )
-            Card(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
+            GlassCard(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
                 if (tab == 2) {
-                    TabRowWithContour(
+                    GlassScrollableTabRow(
+                        backdrop = null,
                         tabs = posterPeriodLabels,
-                        selectedTabIndex = posterPeriodIndex,
-                        onTabSelected = { model.filter(posterHours = POSTER_WALL_HOURS[it]) },
+                        selectedIndex = posterPeriodIndex,
+                        onSelect = { model.filter(posterHours = POSTER_WALL_HOURS[it]) },
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
-                        minWidth = 110.dp,
-                        maxWidth = 160.dp
                     )
                 }
                 if (model.error != null) Text(model.error.orEmpty(), Modifier.padding(16.dp), color = MiuixTheme.colorScheme.error)
@@ -254,12 +294,12 @@ private fun HistoryScreen(model: HistoryViewModel) {
                                 PosterPreview(poster, Modifier.fillMaxSize().padding(bottom = 88.dp))
                                 Row(Modifier.align(Alignment.BottomCenter).padding(16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    PosterActionButton(MiuixIcons.ZoomOut, stringResource(R.string.history_fullscreen),
+                                    PosterActionButton(MiuixIcons.Symbol.ZoomOut, stringResource(R.string.history_fullscreen),
                                         enabled = poster != null, onClick = { fullscreen = true })
-                                    PosterActionButton(MiuixIcons.Download, stringResource(R.string.history_save),
+                                    PosterActionButton(MiuixIcons.Symbol.Download, stringResource(R.string.history_save),
                                         enabled = !busy && poster != null,
                                         onClick = { save.launch("lyricon-poster-${LocalDate.now()}.png") })
-                                    PosterActionButton(MiuixIcons.Share,
+                                    PosterActionButton(MiuixIcons.Symbol.Share,
                                         stringResource(if (busy) R.string.history_exporting else R.string.history_share),
                                         enabled = !busy && poster != null, onClick = {
                                             scope.launch {
@@ -292,45 +332,50 @@ private fun HistoryScreen(model: HistoryViewModel) {
                 }
             }
         }
-        var ratioText by remember(settingsDialog) { mutableStateOf(prefs.getInt(ListeningRules.KEY_RATIO_PERCENT, ListeningRules.DEFAULT_RATIO_PERCENT).toString()) }
-        var capText by remember(settingsDialog) { mutableStateOf(prefs.getInt(ListeningRules.KEY_CAP_MINUTES, ListeningRules.DEFAULT_CAP_MINUTES).toString()) }
-        var footerInput by remember(settingsDialog) { mutableStateOf(footerText) }
-        WindowDialog(show = settingsDialog, onDismissRequest = { settingsDialog = false },
+        GlassDialog(backdrop = LocalGlassBackdrop.current, show = settingsDialog, onDismissRequest = { settingsDialog = false },
             title = stringResource(R.string.history_settings), summary = stringResource(R.string.history_settings_summary)) {
+            val ratioText = rememberTextFieldState(prefs.getInt(ListeningRules.KEY_RATIO_PERCENT, ListeningRules.DEFAULT_RATIO_PERCENT).toString())
+            val capText = rememberTextFieldState(prefs.getInt(ListeningRules.KEY_CAP_MINUTES, ListeningRules.DEFAULT_CAP_MINUTES).toString())
+            val footerInput = rememberTextFieldState(footerText)
+            val digits = InputTransformation {
+                for (i in length - 1 downTo 0) {
+                    if (!asCharSequence()[i].isDigit()) replace(i, i + 1, "")
+                }
+                if (length > 3) replace(3, length, "")
+            }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextField(value = ratioText, onValueChange = { ratioText = it.filter(Char::isDigit).take(3) },
+                GlassTextField(state = ratioText, inputTransformation = digits, lineLimits = TextFieldLineLimits.SingleLine,
                     label = stringResource(R.string.history_rule_ratio), modifier = Modifier.fillMaxWidth())
-                TextField(value = capText, onValueChange = { capText = it.filter(Char::isDigit).take(3) },
+                GlassTextField(state = capText, inputTransformation = digits, lineLimits = TextFieldLineLimits.SingleLine,
                     label = stringResource(R.string.history_rule_cap), modifier = Modifier.fillMaxWidth())
-                TextField(value = footerInput, onValueChange = { footerInput = it.take(32) },
+                GlassTextField(state = footerInput, inputTransformation = InputTransformation { if (length > 32) replace(32, length, "") },
                     label = stringResource(R.string.history_poster_footer), modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.history_settings_hint), fontSize = 12.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(text = stringResource(android.R.string.cancel), modifier = Modifier.weight(1f),
-                        onClick = { settingsDialog = false })
-                    TextButton(text = stringResource(android.R.string.ok), modifier = Modifier.weight(1f), onClick = {
-                        val ratio = (ratioText.toIntOrNull() ?: ListeningRules.DEFAULT_RATIO_PERCENT).coerceIn(1, 100)
-                        val cap = (capText.toIntOrNull() ?: ListeningRules.DEFAULT_CAP_MINUTES).coerceIn(0, 120)
+                    GlassDialogButton(modifier = Modifier.weight(1f),
+                        onClick = { settingsDialog = false }) { Text(stringResource(android.R.string.cancel)) }
+                    GlassDialogButton(modifier = Modifier.weight(1f), onClick = {
+                        val ratio = (ratioText.text.toString().toIntOrNull() ?: ListeningRules.DEFAULT_RATIO_PERCENT).coerceIn(1, 100)
+                        val cap = (capText.text.toString().toIntOrNull() ?: ListeningRules.DEFAULT_CAP_MINUTES).coerceIn(0, 120)
                         prefs.edit().putInt(ListeningRules.KEY_RATIO_PERCENT, ratio)
                             .putInt(ListeningRules.KEY_CAP_MINUTES, cap)
-                            .putString(POSTER_FOOTER_KEY, footerInput.trim()).apply()
+                            .putString(POSTER_FOOTER_KEY, footerInput.text.toString().trim()).apply()
                         ListeningRules.load(prefs)
-                        footerText = footerInput.trim()
+                        footerText = footerInput.text.toString().trim()
                         settingsDialog = false
                         model.refresh()
-                    })
+                    }) { Text(stringResource(android.R.string.ok)) }
                 }
             }
         }
-        WindowDialog(show = clearDialog, onDismissRequest = { clearDialog = false },
+        GlassDialog(backdrop = LocalGlassBackdrop.current, show = clearDialog, onDismissRequest = { clearDialog = false },
             title = stringResource(R.string.history_clear), summary = stringResource(R.string.history_clear_confirm)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextButton(text = stringResource(android.R.string.cancel), modifier = Modifier.weight(1f),
-                    onClick = { clearDialog = false })
-                TextButton(text = stringResource(R.string.history_clear), modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.error,
-                        textColor = MiuixTheme.colorScheme.onError), onClick = {
+                GlassDialogButton(modifier = Modifier.weight(1f),
+                    onClick = { clearDialog = false }) { Text(stringResource(android.R.string.cancel)) }
+                GlassDialogButton(modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Destructive, onClick = {
                         clearDialog = false
                         scope.launch(Dispatchers.IO) {
                             synchronized(ListeningHistoryProvider.LOCK) {
@@ -341,17 +386,19 @@ private fun HistoryScreen(model: HistoryViewModel) {
                             context.contentResolver.notifyChange(ListeningHistoryProvider.uri(context.packageName), null)
                             LyriconBridge.with(context).to(PackageNames.SYSTEM_UI).key(HistoryContract.REFRESH).send()
                         }
-                    })
+                    }) { Text(stringResource(R.string.history_clear)) }
             }
         }
         selected?.let { entry ->
             val s = entry.session
-            WindowDialog(show = true, onDismissRequest = { selected = null }, title = s.track.title,
+            var showDetails by remember(entry) { mutableStateOf(true) }
+            GlassDialog(backdrop = LocalGlassBackdrop.current, show = showDetails, onDismissRequest = { showDetails = false },
+                onDismissFinished = { selected = null }, title = s.track.title,
                 summary = listOf(s.track.artist, s.track.album, packageLabel(context, s.track.source),
                     DateFormat.getDateTimeInstance().format(Date(s.startedAt)), formatMinutes(s.listenedMs),
                     stringResource(if (s.qualified) R.string.history_qualified else R.string.history_not_qualified)).filter { it.isNotBlank() }.joinToString("\n")) {
-                TextButton(text = stringResource(android.R.string.ok), onClick = { selected = null },
-                    colors = ButtonDefaults.textButtonColorsPrimary(), modifier = Modifier.fillMaxWidth())
+                GlassDialogButton(onClick = { showDetails = false },
+                    role = GlassDialogButtonRole.Primary, modifier = Modifier.fillMaxWidth()) { Text(stringResource(android.R.string.ok)) }
             }
         }
         if (fullscreen && poster != null) {
@@ -360,41 +407,10 @@ private fun HistoryScreen(model: HistoryViewModel) {
     }
 }
 
-@Composable private fun HistoryFilter(model: HistoryViewModel, periodLabels: List<String>, periodValues: List<Int>) {
-    val context = LocalContext.current
-    val selectedPeriod = periodValues.indexOf(model.days).coerceAtLeast(0)
-    val playerSources = listOf<String?>(null) + model.sources
-    val playerLabels = listOf(stringResource(R.string.history_all_players)) + model.sources.map { packageLabel(context, it) }
-    val selectedPlayer = playerSources.indexOf(model.source).coerceAtLeast(0)
-    val filterDescription = stringResource(R.string.history_filter_summary, periodLabels[selectedPeriod], playerLabels[selectedPlayer])
-    val color = if (selectedPeriod == 0 && model.source == null) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.primary
-    val entries = listOf(
-        DropdownEntry(items = periodLabels.mapIndexed { index, label ->
-            DropdownItem(text = label, selected = index == selectedPeriod,
-                onClick = { model.filter(days = periodValues[index]) })
-        }),
-        DropdownEntry(items = playerLabels.mapIndexed { index, label ->
-            DropdownItem(text = label, selected = index == selectedPlayer,
-                onClick = { model.filter(source = playerSources[index]) })
-        })
-    )
-    OpaqueDropdownPopupTheme {
-        Os4IconDropdownMenu(entries = entries, collapseOnSelection = false, minHeight = 48.dp,
-            maxHeight = 480.dp,
-            modifier = Modifier.semantics { contentDescription = filterDescription }) {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(periodLabels[selectedPeriod], fontSize = 13.sp, maxLines = 1, color = color)
-                Icon(MiuixIcons.Filter, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
 @Composable private fun StatsContent(model: HistoryViewModel, modifier: Modifier, onEntry: (HistoryEntry) -> Unit) {
     val stats = model.stats
     LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
+        item { GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
             Text(stringResource(R.string.history_total_plays, stats.plays), fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.history_totals, stats.listenedMs / 60000, stats.uniqueTracks, stats.received), fontSize = 13.sp)
             Text(thresholdText(), fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 8.dp))
@@ -415,7 +431,7 @@ private fun HistoryScreen(model: HistoryViewModel) {
     title: String, subtitle: String, value: String,
     cover: String? = null, showCover: Boolean = false, click: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth(), onClick = click) { Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    GlassCard(Modifier.fillMaxWidth(), onClick = click) { Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showCover) {
             HistoryCover(cover)
             Spacer(Modifier.width(12.dp))
@@ -451,7 +467,7 @@ private fun HistoryScreen(model: HistoryViewModel) {
             Image(bitmap = remember(image) { image.asImageBitmap() }, contentDescription = null,
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
-            Icon(MiuixIcons.Music, contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            Icon(rememberSymbolPainter(MiuixIcons.Symbol.Music1), contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.size(24.dp))
         }
     }
@@ -462,7 +478,7 @@ private fun HistoryScreen(model: HistoryViewModel) {
         (29 downTo 0).map { LocalDate.now().minusDays(it.toLong()).toString() }.map { it to (values[it] ?: 0L) }
     }
     val color = MiuixTheme.colorScheme.primary
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
+    GlassCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp)) {
         Text(stringResource(R.string.history_daily), fontWeight = FontWeight.Medium)
         Canvas(Modifier.fillMaxWidth().height(90.dp).padding(top = 12.dp)) {
             val max = recent.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
@@ -477,16 +493,20 @@ private fun HistoryScreen(model: HistoryViewModel) {
 }
 
 @Composable private fun PosterActionButton(
-    icon: ImageVector,
+    icon: VariableSymbol,
     description: String,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    IconButton(onClick = onClick, enabled = enabled,
-        modifier = Modifier.size(52.dp).shadow(4.dp, CircleShape).semantics { if (!enabled) disabled() },
-        backgroundColor = MiuixTheme.colorScheme.primary, cornerRadius = 26.dp) {
-        Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.onPrimary.copy(alpha = if (enabled) 1f else .38f))
+    GlassDialogButton(
+        onClick = onClick,
+        enabled = enabled,
+        role = GlassDialogButtonRole.Primary,
+        modifier = Modifier.size(52.dp),
+        insideMargin = PaddingValues(0.dp),
+        cornerRadius = 26.dp,
+    ) {
+        Icon(rememberSymbolPainter(icon), contentDescription = description, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -534,9 +554,9 @@ private fun HistoryScreen(model: HistoryViewModel) {
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             PosterPreview(bitmap, Modifier.fillMaxSize())
-            IconButton(onClick = onDismiss, backgroundColor = Color.Black.copy(alpha = .65f),
+            GlassIconButton(onClick = onDismiss, fill = Color.Black.copy(alpha = .65f),
                 modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.displayCutout).padding(16.dp)) {
-                Icon(MiuixIcons.Close, contentDescription = stringResource(R.string.history_exit_fullscreen),
+                Icon(rememberSymbolPainter(MiuixIcons.Symbol.Close1), contentDescription = stringResource(R.string.history_exit_fullscreen),
                     tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }

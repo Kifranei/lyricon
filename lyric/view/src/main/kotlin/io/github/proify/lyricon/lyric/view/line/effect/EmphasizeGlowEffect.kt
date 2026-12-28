@@ -29,9 +29,11 @@ import kotlin.math.abs
 internal class EmphasizeGlowEffect : LyricUnitEffect {
 
     override val name: String = "emphasize_glow"
+    var intensity = 1f
 
     override fun apply(unit: DrawUnit, param: EffectParam, out: UnitTransform) {
         val group = unit.emphasisGroup ?: return
+        if (intensity == 0f) return
 
         val startMs = group.charStartMs(unit.emphasisCharIndex)
         val elapsed = param.currentTimeMs - startMs
@@ -46,7 +48,7 @@ internal class EmphasizeGlowEffect : LyricUnitEffect {
         val eased = EmpEasing.get(x)
 
         // 空间受限时整体收缩幅度，避免字形被挤出视图边界。
-        val strength = param.strength
+        val strength = param.strength * intensity
 
         // 缩放（绝对量，与其它特效的 scale 相乘叠加以保持链条语义）。
         out.scale *= 1f + eased * SCALE_FACTOR * group.amount * strength

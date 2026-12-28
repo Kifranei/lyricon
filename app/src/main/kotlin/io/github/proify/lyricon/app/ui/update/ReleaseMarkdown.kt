@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -56,7 +55,7 @@ internal fun ReleaseMarkdown(
             blocks.forEach { block ->
                 when (block) {
                     is MarkdownBlock.Heading -> {
-                        BasicText(
+                        Text(
                             text = inlineMarkdown(block.text, accent, codeBackground),
                             style = TextStyle(
                                 color = primary,
@@ -67,7 +66,7 @@ internal fun ReleaseMarkdown(
                         )
                     }
                     is MarkdownBlock.Paragraph -> {
-                        BasicText(
+                        Text(
                             text = inlineMarkdown(block.text, accent, codeBackground),
                             style = TextStyle(
                                 color = secondary,
@@ -84,7 +83,7 @@ internal fun ReleaseMarkdown(
                                 fontSize = 13.sp,
                                 modifier = Modifier.width(18.dp)
                             )
-                            BasicText(
+                            Text(
                                 text = inlineMarkdown(block.text, accent, codeBackground),
                                 style = TextStyle(
                                     color = secondary,
@@ -103,7 +102,7 @@ internal fun ReleaseMarkdown(
                                 fontSize = 13.sp,
                                 modifier = Modifier.width(28.dp)
                             )
-                            BasicText(
+                            Text(
                                 text = inlineMarkdown(block.text, accent, codeBackground),
                                 style = TextStyle(
                                     color = secondary,
@@ -121,7 +120,7 @@ internal fun ReleaseMarkdown(
                                 .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.08f))
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            BasicText(
+                            Text(
                                 text = inlineMarkdown(block.text, accent, codeBackground),
                                 style = TextStyle(
                                     color = secondary,
@@ -132,7 +131,7 @@ internal fun ReleaseMarkdown(
                         }
                     }
                     is MarkdownBlock.Code -> {
-                        BasicText(
+                        Text(
                             text = block.text,
                             style = TextStyle(
                                 color = primary,

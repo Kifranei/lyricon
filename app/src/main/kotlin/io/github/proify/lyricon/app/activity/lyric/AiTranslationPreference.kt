@@ -6,6 +6,8 @@
 
 package io.github.proify.lyricon.app.activity.lyric
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import io.github.proify.lyricon.app.compose.SheetSearchField
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,28 +36,24 @@ import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.bridge.AppBridgeConstants
 import io.github.proify.lyricon.app.bridge.LyriconBridge
 import io.github.proify.lyricon.app.compose.IconActions
-import io.github.proify.lyricon.app.compose.custom.miuix.extra.OverlayDialog
-import io.github.proify.lyricon.app.compose.custom.miuix.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import io.github.proify.lyricon.app.compose.preference.StringInputPreference
 import io.github.proify.lyricon.app.compose.preference.rememberBooleanPreference
 import io.github.proify.lyricon.app.compose.preference.rememberStringPreference
 import io.github.proify.lyricon.common.PackageNames
 import io.github.proify.lyricon.lyric.style.TextStyle
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Search
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import java.text.Collator
 import java.util.Locale
 
@@ -112,7 +110,8 @@ fun AiTranslationPreference(preferences: SharedPreferences) {
 @Composable
 private fun ClearTranslationDB() {
     val showDialog = remember { mutableStateOf(false) }
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalGlassBackdrop.current,
         title = stringResource(R.string.alert_dialog_title_translation_clear),
         summary = stringResource(R.string.alert_dialog_message_translation_clear),
         show = showDialog.value,
@@ -122,15 +121,13 @@ private fun ClearTranslationDB() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            TextButton(
-                text = stringResource(id = R.string.cancel),
+            GlassDialogButton(
                 onClick = { showDialog.value = false },
                 modifier = Modifier.weight(1f)
-            )
+            ) { Text(stringResource(id = R.string.cancel)) }
             Spacer(modifier = Modifier.width(20.dp))
-            TextButton(
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                text = stringResource(id = R.string.yes),
+            GlassDialogButton(
+                role = GlassDialogButtonRole.Primary,
                 onClick = {
                     showDialog.value = false
                     LyriconBridge.with(LyriconApp.get())
@@ -139,7 +136,7 @@ private fun ClearTranslationDB() {
                         .send()
                 },
                 modifier = Modifier.weight(1f),
-            )
+            ) { Text(stringResource(id = R.string.yes)) }
         }
 
     }
@@ -188,7 +185,7 @@ private fun TranslationTargetLanguagePreference(preferences: SharedPreferences) 
         dialogSummary = stringResource(R.string.dialog_summary_translation_target_language),
         startAction = { IconActions(painterResource(R.drawable.ic_language)) },
         endActions = {
-            IconButton(onClick = { showLanguageSheet = true }) {
+            GlassIconButton(onClick = { showLanguageSheet = true }) {
                 Icon(
                     painter = painterResource(R.drawable.list_24px),
                     contentDescription = stringResource(R.string.dialog_title_translation_languages)
@@ -197,12 +194,21 @@ private fun TranslationTargetLanguagePreference(preferences: SharedPreferences) 
         }
     )
 
-    if (showLanguageSheet) {
+    GlassBottomSheet(
+        backdrop = LocalGlassBackdrop.current,
+        show = showLanguageSheet,
+        title = stringResource(R.string.dialog_title_translation_languages),
+        onDismissRequest = { showLanguageSheet = false },
+        insideMargin = DpSize(0.dp, 0.dp),
+        enableNestedScroll = false
+    ) {
         val displayLocale = LocalLocale.current.platformLocale
         val languageGroups =
             remember(displayLocale) { buildTranslationLanguageGroups(displayLocale) }
-        var query by remember { mutableStateOf("") }
+        val search = rememberTextFieldState()
+        val query = search.text.toString()
         var selectedLanguageCode by remember { mutableStateOf<String?>(null) }
+        var showOptions by remember { mutableStateOf(false) }
         val filteredLanguageGroups = remember(languageGroups, query) {
             filterTranslationLanguageGroups(languageGroups, query)
         }
@@ -210,109 +216,70 @@ private fun TranslationTargetLanguagePreference(preferences: SharedPreferences) 
             languageGroups.firstOrNull { it.languageCode == selectedLanguageCode }
         }
 
-        var isExpanded by remember { mutableStateOf(false) }
-
-        WindowBottomSheet(
-            show = showLanguageSheet,
-            title = stringResource(R.string.dialog_title_translation_languages),
-            onDismissRequest = { showLanguageSheet = false },
-            backgroundColor = MiuixTheme.colorScheme.surface,
-            insideMargin = DpSize(0.dp, 0.dp),
-            enableNestedScroll = false
+        Column(
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            val dismiss = LocalDismissState.current
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
+            SheetSearchField(search, Modifier.padding(horizontal = 10.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .overScrollVertical()
             ) {
 
-                SearchBar(
-                    inputField = {
-                        InputField(
-                            query = query,
-                            onQueryChange = { query = it },
-                            label = stringResource(R.string.hint_search),
+
+                if (query.isBlank()) {
+                    itemsIndexed(
+                        items = languageGroups,
+                        key = { _, group -> "language_${group.languageCode}" }
+                    ) { _, group ->
+                        GlassCard(
                             modifier = Modifier
-                                .padding(horizontal = 10.dp, vertical = 0.dp)
-                                .fillMaxWidth(),
-                            leadingIcon = {
-                                Icon(
-                                    modifier = Modifier.padding(start = 12.dp, end = 8.dp),
-                                    imageVector = MiuixIcons.Search,
-                                    contentDescription = stringResource(R.string.action_search),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            },
-                            onSearch = {
-                                isExpanded = false
-                            },
-                            expanded = isExpanded,
-                            onExpandedChange = {
-                                isExpanded = it
-                            },
-                        )
-                    },
-                    onExpandedChange = {
-                        isExpanded = it
-                    },
-                ) {}
-                Spacer(modifier = Modifier.height(10.dp))
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .overScrollVertical()
-                ) {
-
-
-                    if (query.isBlank()) {
-                        itemsIndexed(
-                            items = languageGroups,
-                            key = { _, group -> "language_${group.languageCode}" }
-                        ) { _, group ->
-                            Card(
-                                modifier = Modifier
-                                    .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)
-                                    .fillMaxWidth()
-                            ) {
-                                top.yukonga.miuix.kmp.preference.ArrowPreference(
-                                    title = group.name,
-                                    summary = group.options
-                                        .drop(1)
-                                        .take(3)
-                                        .joinToString(" / ") { it.name }
-                                        .takeIf { it.isNotBlank() },
-                                    onClick = { selectedLanguageCode = group.languageCode }
-                                )
-                            }
+                                .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)
+                                .fillMaxWidth()
+                        ) {
+                            top.yukonga.miuix.kmp.preference.ArrowPreference(
+                                title = group.name,
+                                summary = group.options
+                                    .drop(1)
+                                    .take(3)
+                                    .joinToString(" / ") { it.name }
+                                    .takeIf { it.isNotBlank() },
+                                onClick = {
+                                    selectedLanguageCode = group.languageCode
+                                    showOptions = true
+                                }
+                            )
                         }
-                    } else {
-                        filteredLanguageGroups.forEach { group ->
-                            item(key = "language_group_${group.languageCode}") {
-                                SmallTitle(
-                                    text = group.name,
-                                    insideMargin = PaddingValues(
-                                        start = 26.dp,
-                                        end = 26.dp,
-                                        bottom = 10.dp
-                                    )
+                    }
+                } else {
+                    filteredLanguageGroups.forEach { group ->
+                        item(key = "language_group_${group.languageCode}") {
+                            SmallTitle(
+                                text = group.name,
+                                insideMargin = PaddingValues(
+                                    start = 26.dp,
+                                    end = 26.dp,
+                                    bottom = 10.dp
                                 )
-                            }
+                            )
+                        }
 
-                            itemsIndexed(
-                                items = group.options,
-                                key = { _, option -> option.code }
-                            ) { _, option ->
-                                TranslationLanguageOptionPreference(
-                                    option = option,
-                                    checked = targetLanguageCode == option.code,
-                                    onClick = {
-                                        targetLanguage = option.applyLanguage
-                                        targetLanguageCode = option.code
-                                        dismiss?.invoke()
-                                    }
-                                )
-                            }
+                        itemsIndexed(
+                            items = group.options,
+                            key = { _, option -> option.code }
+                        ) { _, option ->
+                            TranslationLanguageOptionPreference(
+                                option = option,
+                                checked = targetLanguageCode == option.code,
+                                onClick = {
+                                    targetLanguage = option.applyLanguage
+                                    targetLanguageCode = option.code
+                                    showLanguageSheet = false
+                                }
+                            )
                         }
                     }
                 }
@@ -320,14 +287,14 @@ private fun TranslationTargetLanguagePreference(preferences: SharedPreferences) 
         }
 
         if (selectedLanguageGroup != null) {
-            WindowBottomSheet(
-                show = true,
+            GlassBottomSheet(
+                backdrop = LocalGlassBackdrop.current,
+                show = showOptions,
                 title = selectedLanguageGroup.name,
-                onDismissRequest = { selectedLanguageCode = null },
-                backgroundColor = MiuixTheme.colorScheme.surface,
+                onDismissRequest = { showOptions = false },
+                onDismissFinished = { selectedLanguageCode = null },
                 insideMargin = DpSize(0.dp, 0.dp),
             ) {
-                val dismiss = LocalDismissState.current
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -343,8 +310,7 @@ private fun TranslationTargetLanguagePreference(preferences: SharedPreferences) 
                             onClick = {
                                 targetLanguage = option.applyLanguage
                                 targetLanguageCode = option.code
-                                selectedLanguageCode = null
-                                dismiss?.invoke()
+                                showOptions = false
                             }
                         )
                     }
@@ -360,7 +326,7 @@ private fun TranslationLanguageOptionPreference(
     checked: Boolean,
     onClick: () -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier
             .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)
             .fillMaxWidth()

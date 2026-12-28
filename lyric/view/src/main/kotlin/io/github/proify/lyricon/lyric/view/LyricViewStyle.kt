@@ -76,6 +76,9 @@ data class WordMotion(
     val cjkWaveFactor: Float = 5.5f,
     val latinLiftFactor: Float = 0.05f,
     val latinWaveFactor: Float = 6.5f,
+    val riseFraction: Float = 0.85f,
+    val waveStrength: Float = 1f,
+    val emphasisStrength: Float = 1f,
 )
 
 data class AnimParams(

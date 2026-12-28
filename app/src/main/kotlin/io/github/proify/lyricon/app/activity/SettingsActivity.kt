@@ -6,6 +6,7 @@
 
 package io.github.proify.lyricon.app.activity
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
 import io.github.proify.lyricon.app.compose.OpaqueDropdownPopupTheme
 import android.content.ComponentName
 import android.content.Intent
@@ -44,11 +45,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import io.github.proify.lyricon.app.compose.Os4DropdownPreference
-import io.github.proify.lyricon.app.compose.Os4SpinnerPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 class SettingsActivity : BaseActivity() {
@@ -229,7 +228,7 @@ class SettingsActivity : BaseActivity() {
         topPadding: Dp = 0.dp,
         content: @Composable () -> Unit
     ) {
-        Card(
+        GlassCard(
             modifier = Modifier
                 .padding(start = 16.dp, top = topPadding, end = 16.dp)
                 .fillMaxWidth()
@@ -273,7 +272,8 @@ class SettingsActivity : BaseActivity() {
         }
 
         OpaqueDropdownPopupTheme {
-            Os4DropdownPreference(
+            GlassDropdownPreference(
+                backdrop = LocalGlassBackdrop.current,
                 startAction = { IconActions(painterResource(R.drawable.ic_routine)) },
                 title = stringResource(R.string.item_app_theme_mode),
                 items = themeModeOptions.map { stringResource(it.first) },
@@ -303,15 +303,12 @@ class SettingsActivity : BaseActivity() {
             AppLangUtils.getCustomizeLang(context)
         }
 
-        val spinnerItems = remember(languageCodes) {
+        val languageItems = remember(languageCodes) {
             languageCodes.map { code ->
                 val primaryName = context.resolveLanguageName(code)
                 val fallbackName =
                     context.resolveLanguageName(code, AppLangUtils.DEFAULT_LOCALE)
-                DropdownItem(
-                    title = primaryName,
-                    summary = if (primaryName == fallbackName) null else fallbackName
-                )
+                if (primaryName == fallbackName) primaryName else "$primaryName ($fallbackName)"
             }
         }
 
@@ -320,10 +317,11 @@ class SettingsActivity : BaseActivity() {
         }
 
         OpaqueDropdownPopupTheme {
-            Os4SpinnerPreference(
+            GlassDropdownPreference(
+                backdrop = LocalGlassBackdrop.current,
                 startAction = { IconActions(painterResource(R.drawable.ic_language)) },
                 title = stringResource(R.string.item_app_language),
-                items = spinnerItems,
+                items = languageItems,
                 selectedIndex = selectedIndex,
                 onSelectedIndexChange = { index ->
                     AppLangUtils.saveCustomizeLanguage(context, languageCodes[index])

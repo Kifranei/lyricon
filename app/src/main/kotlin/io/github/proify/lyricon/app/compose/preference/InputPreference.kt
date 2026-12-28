@@ -6,6 +6,9 @@
 
 package io.github.proify.lyricon.app.compose.preference
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,9 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.proify.android.extensions.formatToString
@@ -44,16 +45,15 @@ import io.github.proify.lyricon.app.compose.color
 import io.github.proify.lyricon.app.util.AppLangUtils
 import io.github.proify.lyricon.app.util.TimeFormatter
 import io.github.proify.lyricon.app.util.editCommit
-import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /**
  * Preference 值的摘要展示策略。
@@ -130,7 +130,6 @@ fun StringInputPreference(
         title = title,
         defaultText = defaultValue,
         syncKeys = syncKeys,
-        showKeyboard = showKeyboard,
         titleColor = titleColor,
         summary = summary,
         dialogSummary = dialogSummary,
@@ -141,17 +140,14 @@ fun StringInputPreference(
         onClick = onClick,
         holdDownState = holdDownState,
         enabled = enabled,
-        label = label,
         parse = { it },
         format = { it },
         isSavable = { true },
         display = { it.orEmpty() },
         controlledText = value,
         onControlledSave = onValueChange,
-    ) { dialogTitle, dialogDescription, initialValue, isValid, save, dismiss ->
+    ) { initialValue, isValid, save, dismiss ->
         StringInputPreferenceDialog(
-            title = dialogTitle,
-            summary = dialogDescription,
             initialValue = initialValue,
             showKeyboard = showKeyboard,
             label = label,
@@ -404,7 +400,6 @@ private fun <T> NumberInputPreference(
         title = title,
         defaultText = defaultValue?.let(format),
         syncKeys = syncKeys,
-        showKeyboard = showKeyboard,
         titleColor = titleColor,
         summary = null,
         dialogSummary = dialogSummary,
@@ -415,7 +410,6 @@ private fun <T> NumberInputPreference(
         onClick = onClick,
         holdDownState = holdDownState,
         enabled = enabled,
-        label = label,
         parse = parse,
         format = format,
         isSavable = isSavable,
@@ -424,10 +418,8 @@ private fun <T> NumberInputPreference(
         onControlledSave = onControlledValueChange?.let { cb ->
             { text -> cb(parse(text)) }
         },
-    ) { dialogTitle, dialogDescription, initialValue, isValid, save, dismiss ->
+    ) { initialValue, isValid, save, dismiss ->
         NumberInputPreferenceDialog(
-            title = dialogTitle,
-            summary = dialogDescription,
             initialValue = initialValue,
             showKeyboard = showKeyboard,
             label = label,
@@ -458,7 +450,6 @@ private fun <T> TypedInputPreference(
     title: String,
     defaultText: String?,
     syncKeys: List<String>,
-    showKeyboard: Boolean,
     titleColor: BasicComponentColors,
     summary: String?,
     dialogSummary: String?,
@@ -469,7 +460,6 @@ private fun <T> TypedInputPreference(
     onClick: (() -> Unit)?,
     holdDownState: Boolean,
     enabled: Boolean,
-    label: String?,
     parse: (String) -> T?,
     format: (T) -> String,
     isSavable: (String) -> Boolean,
@@ -477,8 +467,6 @@ private fun <T> TypedInputPreference(
     controlledText: String? = null,
     onControlledSave: ((String) -> Unit)? = null,
     dialog: @Composable (
-        title: String,
-        summary: String?,
         initialValue: String,
         isValid: (String) -> Boolean,
         onSave: (String) -> Unit,
@@ -515,10 +503,14 @@ private fun <T> TypedInputPreference(
         enabled = enabled,
     )
 
-    if (showDialog) {
+    GlassDialog(
+        backdrop = LocalGlassBackdrop.current,
+        title = title,
+        summary = dialogSummary,
+        show = showDialog,
+        onDismissRequest = { showDialog = false },
+    ) {
         dialog(
-            title,
-            dialogSummary,
             currentText.orEmpty(),
             isSavable,
             { text ->
@@ -542,18 +534,11 @@ private fun <T> TypedInputPreference(
             { showDialog = false },
         )
     }
-
-    @Suppress("UNUSED_EXPRESSION")
-    showKeyboard
-    @Suppress("UNUSED_EXPRESSION")
-    label
 }
 
 /** 字符串输入弹窗。 */
 @Composable
 private fun StringInputPreferenceDialog(
-    title: String,
-    summary: String?,
     initialValue: String,
     showKeyboard: Boolean,
     label: String?,
@@ -562,38 +547,24 @@ private fun StringInputPreferenceDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var inputValue by remember { mutableStateOf(initialValue) }
-    var textFieldValue by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = initialValue,
-                selection = TextRange(initialValue.length)
-            )
-        )
-    }
+    val input = rememberTextFieldState(initialValue)
 
     InputDialogScaffold(
-        title = title,
-        summary = summary,
         showKeyboard = showKeyboard,
-        isValid = isValidInput(inputValue),
+        isValid = isValidInput(input.text.toString()),
         onDismiss = onDismiss,
-        onSave = { onSave(inputValue) },
+        onSave = { onSave(input.text.toString()) },
     ) { focusRequester ->
-        TextField(
-            value = textFieldValue,
-            onValueChange = {
-                textFieldValue = it
-                inputValue = it.text
-            },
+        GlassTextField(
+            state = input,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 300.dp)
                 .focusRequester(focusRequester),
             label = label.orEmpty(),
-            singleLine = false,
-            maxLines = maxLines,
+            lineLimits = if (maxLines == 1) TextFieldLineLimits.SingleLine
+            else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
         )
     }
 }
@@ -601,8 +572,6 @@ private fun StringInputPreferenceDialog(
 /** 数值输入弹窗。 */
 @Composable
 private fun NumberInputPreferenceDialog(
-    title: String,
-    summary: String?,
     initialValue: String,
     showKeyboard: Boolean,
     label: String?,
@@ -613,20 +582,17 @@ private fun NumberInputPreferenceDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var inputValue by remember { mutableStateOf(initialValue) }
-    val isValid = isValidInput(inputValue)
+    val input = rememberTextFieldState(initialValue)
+    val isValid = isValidInput(input.text.toString())
 
     InputDialogScaffold(
-        title = title,
-        summary = summary,
         showKeyboard = showKeyboard,
         isValid = isValid,
         onDismiss = onDismiss,
-        onSave = { onSave(inputValue) },
+        onSave = { onSave(input.text.toString()) },
     ) { focusRequester ->
         NumberTextField(
-            value = inputValue,
-            onValueChange = { inputValue = it },
+            state = input,
             allowDecimal = allowDecimal,
             allowNegative = allowNegative,
             modifier = Modifier.focusRequester(focusRequester),
@@ -658,8 +624,6 @@ private fun NumberInputPreferenceDialog(
 /** 输入弹窗的通用布局，包含滚动内容区、键盘控制和底部操作按钮。 */
 @Composable
 private fun InputDialogScaffold(
-    title: String,
-    summary: String?,
     showKeyboard: Boolean,
     isValid: Boolean,
     onDismiss: () -> Unit,
@@ -677,56 +641,46 @@ private fun InputDialogScaffold(
 
     LaunchedEffect(Unit) {
         if (showKeyboard) {
-            delay(100)
             focusRequester.requestFocus()
             keyboardController?.show()
         }
     }
 
-    WindowDialog(
-        title = title,
-        summary = summary,
-        show = true,
-        onDismissRequest = { dismiss() }
+    Column(
+        modifier = Modifier
+            .imePadding()
+            .fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
-                .imePadding()
-                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(scrollState)
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(scrollState)
-            ) {
-                content(focusRequester)
-            }
+            content(focusRequester)
+        }
 
-            Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TextButton(
-                    text = stringResource(id = R.string.cancel),
-                    onClick = { dismiss() },
-                    modifier = Modifier.weight(1f)
-                )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            GlassDialogButton(
+                onClick = { dismiss() },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(id = R.string.cancel)) }
 
-                Spacer(modifier = Modifier.width(20.dp))
+            Spacer(modifier = Modifier.width(20.dp))
 
-                TextButton(
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    text = stringResource(id = R.string.action_save),
-                    onClick = {
-                        onSave()
-                        keyboardController?.hide()
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = isValid
-                )
-            }
+            GlassDialogButton(
+                role = GlassDialogButtonRole.Primary,
+                onClick = {
+                    onSave()
+                    keyboardController?.hide()
+                },
+                modifier = Modifier.weight(1f),
+                enabled = isValid
+            ) { Text(stringResource(id = R.string.action_save)) }
         }
     }
 }

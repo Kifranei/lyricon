@@ -6,6 +6,7 @@
 
 package io.github.proify.lyricon.app.compose.custom.bonsai.core.node
 
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -134,7 +134,7 @@ internal fun <T> BonsaiScope<T>.DefaultNodeIcon(node: Node<T>) {
 @Composable
 internal fun <T> BonsaiScope<T>.DefaultNodeName(node: Node<T>) {
     if (node.secondary.isNullOrBlank()) {
-        BasicText(
+        Text(
             text = node.name,
             style = style.nodeNameTextStyle,
             modifier =
@@ -153,7 +153,7 @@ internal fun <T> BonsaiScope<T>.DefaultNodeName(node: Node<T>) {
                         start = style.nodeNameStartPadding,
                     ),
         ) {
-            BasicText(
+            Text(
                 text = node.name,
                 style = style.nodeNameTextStyle,
                 modifier =
@@ -161,7 +161,7 @@ internal fun <T> BonsaiScope<T>.DefaultNodeName(node: Node<T>) {
                         .fillMaxWidth(),
             )
             Spacer(Modifier.height(2.dp))
-            BasicText(
+            Text(
                 text = node.secondary.orEmpty(),
                 style = style.nodeSecondaryTextStyle,
                 modifier = Modifier.fillMaxWidth(),

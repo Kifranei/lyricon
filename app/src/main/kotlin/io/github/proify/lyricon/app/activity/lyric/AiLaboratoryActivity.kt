@@ -22,18 +22,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.compose.AppToolBarListContainer
-import io.github.proify.lyricon.app.compose.custom.miuix.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import io.github.proify.lyricon.app.util.LyricPrefs
 import io.github.proify.lyricon.lyric.ai.core.AiConfig
 import io.github.proify.lyricon.lyric.ai.core.AiConfigCollection
 import io.github.proify.lyricon.lyric.ai.core.AiConfigStore
 import io.github.proify.lyricon.lyric.ai.core.AiProfile
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import java.util.UUID
 
@@ -99,7 +100,7 @@ class AiLaboratoryActivity : AbstractLyricActivity() {
                     text = stringResource(R.string.section_ai_provider),
                     insideMargin = SectionTitlePadding,
                 )
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                         .fillMaxWidth(),
@@ -136,7 +137,7 @@ class AiLaboratoryActivity : AbstractLyricActivity() {
                     text = stringResource(R.string.section_ai_explain),
                     insideMargin = SectionTitlePadding,
                 )
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                         .fillMaxWidth(),
@@ -150,7 +151,7 @@ class AiLaboratoryActivity : AbstractLyricActivity() {
                     text = stringResource(R.string.section_translation),
                     insideMargin = SectionTitlePadding,
                 )
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                         .fillMaxWidth(),
@@ -188,9 +189,9 @@ private fun AiConfigListItem(
         checked = active,
         onCheckedChange = { checked -> if (checked) onActivate() },
         endActions = {
-            IconButton(onClick = onEdit) {
+            GlassIconButton(onClick = onEdit) {
                 Icon(
-                    imageVector = MiuixIcons.Edit,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
                     contentDescription = stringResource(R.string.item_ai_config_edit),
                 )
             }

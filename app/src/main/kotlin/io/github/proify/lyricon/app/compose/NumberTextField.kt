@@ -6,7 +6,9 @@
 
 package io.github.proify.lyricon.app.compose
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -14,16 +16,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -32,8 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 组件只负责把用户输入过滤为“可编辑的数字文本”，不负责范围校验和业务合法性判断。
  * 例如空字符串、负号、小数点等编辑中间态会保留下来，由外层决定是否允许保存。
  *
- * @param value 当前输入文本。
- * @param onValueChange 输入文本变化回调，返回值已经经过数字字符过滤。
+ * @param state 输入文本及选区。
  * @param label 输入框标签。
  * @param allowDecimal 是否允许输入小数点。
  * @param allowNegative 是否允许输入负号。
@@ -43,8 +42,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  */
 @Composable
 fun NumberTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
     label: String = "",
     allowDecimal: Boolean = false,
@@ -53,77 +51,30 @@ fun NumberTextField(
     isError: Boolean = false,
     borderColor: Color = if (isError) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
 ) {
-    val initialTf = remember(value) {
-        TextFieldValue(text = value, selection = TextRange(value.length))
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(focused, autoSelectOnFocus) {
+        if (focused && autoSelectOnFocus) state.edit { selection = TextRange(0, length) }
     }
-
-    var textFieldValueState by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(initialTf)
-    }
-
-    var initialSelectionDone by remember { mutableStateOf(false) }
-    var isFocused by remember { mutableStateOf(false) }
-    var shouldSelectAll by remember { mutableStateOf(false) }
-
-    LaunchedEffect(value) {
-        if (textFieldValueState.text != value) {
-            if (!isFocused) {
-                textFieldValueState =
-                    TextFieldValue(text = value, selection = TextRange(value.length))
-            } else {
-                val sel = textFieldValueState.selection
-                val clamped = sel.end.coerceIn(0, value.length)
-                textFieldValueState = TextFieldValue(text = value, selection = TextRange(clamped))
+    GlassTextField(
+        state = state,
+        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        colors = GlassTextFieldDefaults.textFieldColors(borderColor = borderColor),
+        label = label,
+        inputTransformation = InputTransformation {
+            val raw = asCharSequence().toString()
+            val filtered = filterNumericInput(raw, allowDecimal, allowNegative)
+            if (filtered != raw) {
+                fun offset(index: Int) = filterNumericInput(raw.take(index), allowDecimal, allowNegative).length
+                val range = TextRange(offset(selection.start), offset(selection.end))
+                replace(0, length, filtered)
+                selection = range
             }
-        } else if (!initialSelectionDone) {
-            textFieldValueState = textFieldValueState.copy(selection = TextRange(value.length))
-        }
-        initialSelectionDone = true
-    }
-
-    LaunchedEffect(shouldSelectAll) {
-        if (shouldSelectAll && textFieldValueState.text.isNotEmpty()) {
-            textFieldValueState = textFieldValueState.copy(
-                selection = TextRange(0, textFieldValueState.text.length)
-            )
-        }
-        shouldSelectAll = false
-    }
-
-    Column(modifier = modifier) {
-        TextField(
-            colors = TextFieldDefaults.textFieldColors(borderColor = borderColor),
-            label = label,
-            value = textFieldValueState,
-            onValueChange = { newValue ->
-                val filtered = filterNumericInput(
-                    input = newValue.text,
-                    allowDecimal = allowDecimal,
-                    allowNegative = allowNegative
-                )
-                val rawSel = newValue.selection.end
-                val clampedSel = rawSel.coerceIn(0, filtered.length)
-
-                textFieldValueState = TextFieldValue(
-                    text = filtered,
-                    selection = TextRange(clampedSel)
-                )
-                onValueChange(filtered)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focusState ->
-                    if (focusState.isFocused && !isFocused && autoSelectOnFocus) {
-                        shouldSelectAll = true
-                    }
-                    isFocused = focusState.isFocused
-                },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number
-            ),
-            singleLine = true
-        )
-    }
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number
+        ),
+        lineLimits = TextFieldLineLimits.SingleLine,
+    )
 }
 
 /**

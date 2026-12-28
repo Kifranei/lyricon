@@ -114,8 +114,20 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         viewWidth: Int,
         viewHeight: Int
     ) {
-        val target = targetWidth(posMs, model)
-        progressAnimator.jumpTo(target)
+        val word = model.wordTimingNavigator.first(posMs)
+        val width = when {
+            posMs >= model.end -> model.width
+            word == null -> model.wordTimingNavigator.findPreviousEntry(posMs)?.endPosition ?: 0f
+            else -> word.startPosition + word.textWidth * word.fractionAt(posMs)
+        }
+        progressAnimator.jumpTo(width)
+        if (width < model.width) {
+            progressAnimator.hasFinished = false
+            state.isScrollFinished = false
+        }
+        if (word != null && posMs < word.end && width < word.endPosition) {
+            progressAnimator.animateTo(word.endPosition, word.end - posMs)
+        }
         playbackClockMs = posMs
         playbackClockRemainderNanos = 0L
         silentExtrapolationMs = 0L
@@ -140,11 +152,11 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         val word = model.wordTimingNavigator.first(posMs)
         val target = targetWidth(posMs, model, word)
 
-        if (word != null && progressAnimator.currentWidth == 0f) {
-            word.previous?.let { progressAnimator.jumpTo(it.endPosition) }
-        }
         if (target != progressAnimator.targetWidth) {
-            progressAnimator.animateTo(target, word?.duration ?: 0)
+            if (word != null && progressAnimator.currentWidth <= word.startPosition) {
+                progressAnimator.jumpTo(word.startPosition + word.textWidth * word.fractionAt(posMs))
+            }
+            progressAnimator.animateTo(target, word?.let { it.end - posMs } ?: 0L)
         }
         lastPosition = posMs
         playbackClockMs = posMs
@@ -219,8 +231,10 @@ internal class WordSyncRenderer(private val view: LyricLineView) : LineRenderer 
         }
     }
 
-    private fun targetWidth(posMs: Long, model: LyricModel, word: WordModel? = null): Float {
-        val w = word ?: model.wordTimingNavigator.first(posMs)
+    private fun WordModel.fractionAt(position: Long): Float =
+        if (end <= begin) 1f else ((position - begin).toFloat() / (end - begin)).coerceIn(0f, 1f)
+
+    private fun targetWidth(posMs: Long, model: LyricModel, w: WordModel?): Float {
         return when {
             w != null -> w.endPosition
             posMs >= model.end -> model.width

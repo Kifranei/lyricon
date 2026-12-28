@@ -45,12 +45,14 @@ data class LyricModel(
     val isPlainText: Boolean = words.isEmpty()
 
     fun updateSizes(paint: Paint) {
-        textLeftBearing = computeLeftBearing(paint, text)
+        val renderedText = if (isPlainText) text else wordText
+        textLeftBearing = computeLeftBearing(paint, renderedText)
         textLeftBearingPadding = maxOf(0f, -textLeftBearing)
-        width = getTextFullWidth(paint, text) + textLeftBearingPadding
+        width = getTextFullWidth(paint, renderedText) + textLeftBearingPadding
         var previous: WordModel? = null
         words.forEach { word ->
             word.updateSizes(previous, paint)
+            width = maxOf(width, textLeftBearingPadding + word.endPosition + word.rightOverhang + 1f)
             previous = word
         }
     }

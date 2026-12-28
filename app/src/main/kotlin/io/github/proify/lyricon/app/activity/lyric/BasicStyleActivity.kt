@@ -6,6 +6,7 @@
 
 package io.github.proify.lyricon.app.activity.lyric
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
 import io.github.proify.lyricon.app.compose.OpaqueDropdownPopupTheme
 import android.content.SharedPreferences
 import android.content.Intent
@@ -42,11 +43,10 @@ import io.github.proify.lyricon.app.util.LyricPrefs
 import io.github.proify.lyricon.app.util.Utils
 import io.github.proify.lyricon.app.util.editCommit
 import io.github.proify.lyricon.lyric.style.BasicStyle
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import io.github.proify.lyricon.app.compose.Os4SpinnerPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 class BasicLyricStyleActivity : AbstractLyricActivity() {
@@ -85,7 +85,7 @@ fun BasicLyricSettingsScreen(
                         bottom = 10.dp
                     )
                 )
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .fillMaxWidth(),
@@ -118,7 +118,7 @@ fun BasicLyricSettingsScreen(
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth(),
@@ -155,8 +155,8 @@ fun BasicLyricSettingsScreen(
                 )
 
                 val options = listOf(
-                    DropdownItem(title = stringResource(R.string.item_base_insertion_before)),
-                    DropdownItem(title = stringResource(R.string.item_base_insertion_after)),
+                    stringResource(R.string.item_base_insertion_before),
+                    stringResource(R.string.item_base_insertion_after),
                 )
 
                 optionKeys.forEachIndexed { index, key ->
@@ -166,7 +166,8 @@ fun BasicLyricSettingsScreen(
                 }
 
                 OpaqueDropdownPopupTheme {
-                    Os4SpinnerPreference(
+                    GlassDropdownPreference(
+                        backdrop = LocalGlassBackdrop.current,
                         startAction = {
                             IconActions(painterResource(R.drawable.ic_stack))
                         },
@@ -191,12 +192,8 @@ fun BasicLyricSettingsScreen(
                 )
 
                 val statusStrategyOptions = listOf(
-                    DropdownItem(
-                        title = stringResource(R.string.option_status_color_strategy_precise)
-                    ),
-                    DropdownItem(
-                        title = stringResource(R.string.option_status_color_strategy_compat)
-                    ),
+                    stringResource(R.string.option_status_color_strategy_precise),
+                    stringResource(R.string.option_status_color_strategy_compat),
                 )
 
                 val currentStatusStrategy = preferences.getInt(
@@ -211,7 +208,8 @@ fun BasicLyricSettingsScreen(
                 }
 
                 OpaqueDropdownPopupTheme {
-                    Os4SpinnerPreference(
+                    GlassDropdownPreference(
+                        backdrop = LocalGlassBackdrop.current,
                         startAction = {
                             IconActions(painterResource(R.drawable.ic_palette))
                         },
@@ -331,7 +329,7 @@ fun BasicLyricSettingsScreen(
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp)
                     .fillMaxWidth(),
@@ -378,7 +376,7 @@ fun BasicLyricSettingsScreen(
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp)
                     .fillMaxWidth(),
@@ -447,7 +445,7 @@ fun BasicLyricSettingsScreen(
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp)
                     .fillMaxWidth(),
@@ -543,7 +541,7 @@ fun BasicLyricSettingsScreen(
 }
 
 /**
- * 手势动作选择器：一个手势对应一个 [Os4SpinnerPreference]，
+ * 手势动作选择器：一个手势对应一个 [Os4DropdownPreference]，
  * 可选项为 [LyricGesturePrefs.ACTION_NONE] 等动作常量
  */
 @Composable
@@ -564,12 +562,12 @@ private fun GestureActionSpinner(
     )
 
     val optionItems = listOf(
-        DropdownItem(title = stringResource(R.string.option_gesture_none)),
-        DropdownItem(title = stringResource(R.string.option_gesture_toggle_play)),
-        DropdownItem(title = stringResource(R.string.option_gesture_previous)),
-        DropdownItem(title = stringResource(R.string.option_gesture_next)),
-        DropdownItem(title = stringResource(R.string.option_gesture_open_control)),
-        DropdownItem(title = stringResource(R.string.option_gesture_toggle_clock)),
+        stringResource(R.string.option_gesture_none),
+        stringResource(R.string.option_gesture_toggle_play),
+        stringResource(R.string.option_gesture_previous),
+        stringResource(R.string.option_gesture_next),
+        stringResource(R.string.option_gesture_open_control),
+        stringResource(R.string.option_gesture_toggle_clock),
     )
 
     val current = preferences.getInt(key, default)
@@ -578,7 +576,8 @@ private fun GestureActionSpinner(
     }
 
     OpaqueDropdownPopupTheme {
-        Os4SpinnerPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = {
                 IconActions(painterResource(iconRes))
             },
@@ -738,13 +737,14 @@ private fun ChineseConversionPreference(preferences: SharedPreferences) {
     }
 
     val entries = listOf(
-        DropdownItem(title = stringResource(R.string.item_base_chinese_conv_off)),
-        DropdownItem(title = stringResource(R.string.item_base_chinese_conv_simplified)),
-        DropdownItem(title = stringResource(R.string.item_base_chinese_conv_traditional)),
+        stringResource(R.string.item_base_chinese_conv_off),
+        stringResource(R.string.item_base_chinese_conv_simplified),
+        stringResource(R.string.item_base_chinese_conv_traditional),
     )
 
     OpaqueDropdownPopupTheme {
-        Os4SpinnerPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = {
                 IconActions(painterResource(R.drawable.translate_24px))
             },
@@ -775,8 +775,8 @@ private fun SeekBarStyleSpinner(preferences: SharedPreferences) {
         LyricGesturePrefs.SEEK_BAR_STYLE_COLOROS_FLOW
     )
     val items = listOf(
-        DropdownItem(title = stringResource(R.string.option_seekbar_style_glow)),
-        DropdownItem(title = stringResource(R.string.option_seekbar_style_coloros_flow)),
+        stringResource(R.string.option_seekbar_style_glow),
+        stringResource(R.string.option_seekbar_style_coloros_flow),
     )
     val current = preferences.getInt(
         LyricGesturePrefs.KEY_SEEK_BAR_STYLE,
@@ -786,7 +786,8 @@ private fun SeekBarStyleSpinner(preferences: SharedPreferences) {
         mutableIntStateOf(styles.indexOf(current).coerceAtLeast(0))
     }
     OpaqueDropdownPopupTheme {
-        Os4SpinnerPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(R.drawable.ic_gesture_tap)) },
             title = stringResource(R.string.item_control_seekbar_style),
             items = items,

@@ -6,8 +6,6 @@
 
 package io.github.proify.lyricon.app.activity.lyric.provider
 
-import io.github.proify.lyricon.app.compose.GlassListPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,16 +58,27 @@ import io.github.proify.lyricon.app.compose.preference.rememberIntPreference
 import io.github.proify.lyricon.app.util.AnimationEmoji
 import io.github.proify.lyricon.app.util.LaunchBrowserCompose
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import io.github.proify.lyricon.app.compose.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -84,22 +93,64 @@ class LyricProviderActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LyricProviderContent() }
+        setContent { AppTheme { LyricProviderContent() } }
     }
 
     @Composable
     private fun LyricProviderContent() {
-        val groupedModules by viewModel.groupedModules.collectAsState()
         val otherLabel = stringResource(R.string.other)
 
         ProviderPermissionEffect(viewModel, otherLabel)
 
+        val anchor = rememberGlassPopupAnchor()
+        var expanded by remember { mutableStateOf(false) }
+        val backdrop = rememberLayerBackdrop()
+        val preferences = LocalContext.current.defaultSharedPreferences
+        var listStyle by rememberIntPreference(preferences, "activity_provider_list_style", ViewMode.FULL)
+        val options = listOf(
+            R.string.option_provider_list_short to ViewMode.SHORT,
+            R.string.option_provider_list_full to ViewMode.FULL,
+        )
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                ProviderList {
+                    ProviderReleaseAction()
+                    Spacer(Modifier.width(10.dp))
+                    GlassIconButton(
+                        onClick = { expanded = true },
+                        modifier = Modifier.glassPopupAnchor(anchor, GlassTopAppBarDefaults.ButtonSize / 2),
+                    ) {
+                        MoreIcon(Modifier.glassPopupAnchorContent(anchor))
+                    }
+                }
+            }
+            GlassIconDropdownMenu(
+                show = expanded,
+                onDismissRequest = { expanded = false },
+                anchor = anchor,
+                anchorContent = { MoreIcon() },
+                backdrop = backdrop,
+                entries = listOf(DropdownEntry(items = options.map { (label, value) ->
+                    DropdownItem(
+                        text = stringResource(label),
+                        selected = listStyle == value,
+                        onClick = {
+                            listStyle = value
+                            viewModel.listStyle = value
+                        },
+                    )
+                })),
+            )
+        }
+    }
+
+    @Composable
+    private fun ProviderList(actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+        val groupedModules by viewModel.groupedModules.collectAsState()
         AppToolBarListContainer(
-            title = getString(R.string.activity_lyric_provider_services),
+            title = stringResource(R.string.activity_lyric_provider_services),
             canBack = true,
-            // 关闭外层容器的空视图管理，由 LazyColumn 内部根据状态精细控制
-            showEmpty = false,
-            actions = { DisplayOptionsAction() }
+            actions = actions,
         ) {
             // 状态 1: 加载中 (受延迟策略保护，不会瞬间闪现)
             if (viewModel.showLoading && groupedModules.isEmpty()) {
@@ -224,74 +275,31 @@ class LyricProviderActivity : BaseActivity() {
      * 顶部工具栏行为与配置项
      */
     @Composable
-    private fun DisplayOptionsAction() {
-        val context = LocalContext.current
-        val sharedPreferences = remember { context.defaultSharedPreferences }
-
-        var listStylePref by rememberIntPreference(
-            sharedPreferences,
-            "activity_provider_list_style",
-            ViewMode.FULL
-        )
-
-        val options = remember {
-            listOf(
-                R.string.option_provider_list_short to ViewMode.SHORT,
-                R.string.option_provider_list_full to ViewMode.FULL
-            )
-        }
-
-        val showPopup = remember { mutableStateOf(false) }
-        val selectedIndex by remember(listStylePref) {
-            derivedStateOf { options.indexOfFirst { it.second == listStylePref }.coerceAtLeast(0) }
-        }
-
+    private fun ProviderReleaseAction() {
         var shouldLaunch by remember { mutableStateOf(false) }
         if (shouldLaunch) {
             LaunchBrowserCompose(stringResource(R.string.provider_release_home))
             shouldLaunch = false
         }
 
-        Row(modifier = Modifier.padding(end = 14.dp)) {
-            IconButton(onClick = { shouldLaunch = true }) {
-                Icon(
-                    modifier = Modifier.size(26.dp),
-                    painter = painterResource(R.drawable.ic_github),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurface
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Box {
-                IconButton(onClick = { showPopup.value = true }) {
-                    Icon(
-                        modifier = Modifier.size(24.dp),
-                        imageVector = MiuixIcons.More,
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurface
-                    )
-                }
-
-                GlassListPopup(
-                    show = showPopup.value,
-                    onDismissRequest = { showPopup.value = false },
-                ) {
-                    options.forEachIndexed { index, (labelRes, value) ->
-                        GlassPopupItem(
-                            text = stringResource(labelRes),
-                            selected = index == selectedIndex,
-                            onClick = {
-                                showPopup.value = false
-                                listStylePref = value
-                                viewModel.listStyle = value
-                            },
-                        )
-                    }
-                }
-            }
+        GlassIconButton(onClick = { shouldLaunch = true }) {
+            Icon(
+                modifier = Modifier.size(26.dp),
+                painter = painterResource(R.drawable.ic_github),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurface,
+            )
         }
+    }
+
+    @Composable
+    private fun MoreIcon(modifier: Modifier = Modifier) {
+        Icon(
+            modifier = modifier.size(24.dp),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+            contentDescription = stringResource(R.string.item_ai_config_more),
+            tint = MiuixTheme.colorScheme.onSurface,
+        )
     }
 
     /**
@@ -312,7 +320,7 @@ class LyricProviderActivity : BaseActivity() {
             )
         }
 
-        Card(
+        GlassCard(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth(),
@@ -387,7 +395,7 @@ class LyricProviderActivity : BaseActivity() {
             tags.forEach { tag ->
                 val title =
                     if (tag.titleRes != -1) stringResource(tag.titleRes) else tag.title.orEmpty()
-                Card(
+                GlassCard(
                     modifier = Modifier.padding(end = 10.dp, top = 10.dp),
                     colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface),
                     onClick = {}

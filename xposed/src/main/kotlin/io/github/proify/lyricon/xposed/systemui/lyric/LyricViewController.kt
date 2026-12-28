@@ -93,7 +93,7 @@ object LyricViewController : ActivePlayerListener,
     @Volatile
     private var isOplusCapsuleShowing: Boolean = false
 
-    /** 小米超级岛当前是否想要显示（含被抑制中） */
+    /** 小米超级岛内容显示状态 */
     @Volatile
     private var isXiaomiIslandShowing: Boolean = false
 
@@ -126,6 +126,7 @@ object LyricViewController : ActivePlayerListener,
         }
 
         updateCoverFileFromSong(song)
+        mainHandler.post { syncXiaomiIslandHide() }
     }
 
     private fun updateCoverFileFromSong(song: Song?) {
@@ -156,6 +157,7 @@ object LyricViewController : ActivePlayerListener,
         updateAllControllers {
             resetViewForNewPlayer(this, providerInfo)
         }
+        mainHandler.post { syncXiaomiIslandHide() }
     }
 
     /**
@@ -205,6 +207,7 @@ object LyricViewController : ActivePlayerListener,
         YLog.info(TAG, "onReceiveText: $text")
         if (text.isNullOrBlank()) setKeepLyricsOnPause(false)
         updateAllControllers { lyricView.setText(text) }
+        mainHandler.post { syncXiaomiIslandHide() }
     }
 
     /**
@@ -370,7 +373,7 @@ object LyricViewController : ActivePlayerListener,
 
     /**
      * 汇总 ColorOS 胶囊与小米超级岛状态，驱动歌词的胶囊模式宽度。
-     * 开启"歌词显示时隐藏超级岛"后，超级岛会被抑制，不再触发缩短。
+     * 开启"歌词显示时临时关闭超级岛"后，超级岛会被抑制，不再触发缩短。
      */
     private fun syncCapsuleWidthMode() {
         val baseStyle = LyricPrefs.baseStyle
@@ -382,7 +385,7 @@ object LyricViewController : ActivePlayerListener,
     }
 
     /**
-     * 同步"歌词显示时隐藏超级岛"状态：歌词正在实际展示时抑制超级岛，否则恢复。
+     * 同步"歌词显示时临时关闭超级岛"状态：歌词正在实际展示时抑制超级岛，否则恢复。
      * 由播放状态、进度帧与配置更新触发；[XiaomiIslandHooker.setHideByLyric] 内部有
      * 同值早退，重复调用开销极小。
      */

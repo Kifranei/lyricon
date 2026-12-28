@@ -316,8 +316,8 @@
     <string name="item_meizu_ticker_enable">Включить нативные тексты Flyme в строке состояния</string>
     <string name="item_meizu_ticker_enable_summary">Показывать тексты через Meizu ticker (broadcast/уведомление). При включении внедрение оверлея Xposed пропускается, чтобы избежать двойного отображения.</string>
 
-    <string name="item_base_xiaomi_island_temp_hide">Скрывать супер-остров</string>
-    <string name="item_base_xiaomi_island_temp_hide_summary">Скрывать супер-остров HyperOS только во время показа текста песен; восстанавливается после исчезновения текста.</string>
+    <string name="item_base_xiaomi_island_temp_hide">Временно отключать супер-остров</string>
+    <string name="item_base_xiaomi_island_temp_hide_summary">Пока виден текст песни, супер-остров отключён. Затем управление возвращается системе.</string>
     <string name="item_base_xiaomi_island_auto_shrink">Уменьшать текст при появлении острова</string>
     <string name="item_base_xiaomi_island_auto_shrink_summary">При появлении супер-острова автоматически переключать ширину текста в режим капсулы.</string>
     <string name="home_info_island_status">Состояние супер-острова</string>
@@ -328,6 +328,12 @@
     <string name="item_ai_laboratory">ИИ-лаборатория</string>
     <string name="item_summary_ai_laboratory">Настройка ИИ-перевода и разбора текстов песен</string>
     <string name="item_text_word_motion_amplitude">Амплитуда анимации</string>
+    <string name="item_text_word_motion_rise_percent">Длительность подъёма (%)</string>
+    <string name="dialog_summary_text_word_motion_rise_percent">Доля длительности слога или слова. Чем меньше значение, тем быстрее подъём.</string>
+    <string name="item_text_word_motion_wave_percent">Сила волны (%)</string>
+    <string name="dialog_summary_text_word_motion_wave_percent">Дополнительный подъём во время пения. При 0 текст плавно поднимается без спада.</string>
+    <string name="item_text_word_motion_emphasis_percent">Акцент на длинных нотах (%)</string>
+    <string name="dialog_summary_text_word_motion_emphasis_percent">Дополнительное увеличение и смещение на длинных нотах. При 0 акцент отключён.</string>
     <string name="item_status_color_strategy">Стратегия цвета строки состояния</string>
     <string name="option_status_color_strategy_precise">Точный режим</string>
     <string name="option_status_color_strategy_compat">Режим совместимости</string>

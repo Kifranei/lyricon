@@ -14,8 +14,7 @@ import io.github.proify.lyricon.lyric.view.line.model.EmphasisGroup
  * 渲染器（[TextDrawer]）把一行歌词切成若干绘制单元（CJK 词逐字、非 CJK 词整词），
  * 每个单元经由 [LyricEffectEngine] 依次叠加所注册的 [LyricUnitEffect]，得到最终呈现
  * 变换（位移 / 透明度 / 缩放）后绘制。新增特效只需实现本接口并注册，无需改动渲染内核。
- * 内置默认特效「WaveLift」即基于本契约实现：未唱的字保持下沉偏移、唱到后先快后慢归位的
- * 单向连续波浪（easeOutQuint 斜坡）。
+ * 内置 WaveLift 按高亮进度平滑抬升字词，唱完后保留上浮高度。
  *
  * 自定义特效示例：
  * ```

@@ -6,6 +6,10 @@
 
 package io.github.proify.lyricon.app.ui.update
 
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -22,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,14 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.proify.lyricon.app.BuildConfig
 import io.github.proify.lyricon.app.R
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Next
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -97,7 +101,7 @@ internal fun NoUpdateView(
                     )
 
                     Icon(
-                        imageVector = MiuixIcons.Regular.Refresh,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                         contentDescription = null,
                         modifier = Modifier
                             .size(15.dp)
@@ -185,7 +189,7 @@ internal fun ChangelogLink(
             fontWeight = FontWeight.Medium
         )
         Icon(
-            imageVector = MiuixIcons.Basic.ArrowRight,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Next),
             contentDescription = null,
             modifier = Modifier.size(12.dp),
             tint = linkColor
@@ -298,7 +302,7 @@ internal fun ChangelogCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Basic.Check,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
                         tint = MiuixTheme.colorScheme.primary
@@ -329,7 +333,7 @@ private fun UpdateCard(
     content: @Composable () -> Unit,
 ) {
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    Card(
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 18.dp,
         colors = CardDefaults.defaultColors(
@@ -353,7 +357,6 @@ internal fun BottomActionButton(
     modifier: Modifier = Modifier,
 ) {
     val buttonHeight = 50.dp
-    val pillShape = CircleShape
     val accentBlue = if (isDark) Color(0xFF2050FF) else Color(0xFF2655FF)
 
     when (downloadState) {
@@ -377,19 +380,14 @@ internal fun BottomActionButton(
                 label = "DownloadTextColor"
             )
 
-            Box(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .height(buttonHeight)
-                    .clip(pillShape)
-                    .background(trackColor),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(animatedProgress)
-                        .background(accentBlue)
+            Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    height = buttonHeight,
+                    colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                        foregroundColor = accentBlue,
+                        backgroundColor = trackColor,
+                    ),
                 )
                 Text(
                     text = displayText,
@@ -402,78 +400,24 @@ internal fun BottomActionButton(
             }
         }
 
-        is UpdateDownloadState.Completed -> ActionPill(
-            modifier = modifier,
-            height = buttonHeight,
-            text = stringResource(R.string.update_install),
-            background = accentBlue,
-            contentColor = Color.White,
-            fontSize = 16.sp,
-            onClick = onButtonClick,
-        )
-
-        is UpdateDownloadState.Failed -> ActionPill(
-            modifier = modifier,
-            height = buttonHeight,
-            text = stringResource(R.string.update_download_retry),
-            background = accentBlue,
-            contentColor = Color.White,
-            fontSize = 15.sp,
-            onClick = onButtonClick,
-        )
-
-        UpdateDownloadState.Idle -> {
-            val background = if (hasUpdate) accentBlue else {
-                if (isDark) Color(0xFF2A2A2F) else Color(0xFFEBEBF0)
+        else -> {
+            val label = when {
+                downloadState is UpdateDownloadState.Completed -> R.string.update_install
+                downloadState is UpdateDownloadState.Failed -> R.string.update_download_retry
+                hasUpdate -> R.string.update_download
+                isChecking -> R.string.update_checking
+                else -> R.string.update_check_button
             }
-            val contentColor = when {
-                hasUpdate -> Color.White
-                isChecking -> MiuixTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-                else -> MiuixTheme.colorScheme.onSurface
-            }
-            ActionPill(
-                modifier = modifier,
-                height = buttonHeight,
-                text = when {
-                    hasUpdate -> stringResource(R.string.update_download)
-                    isChecking -> stringResource(R.string.update_checking)
-                    else -> stringResource(R.string.update_check_button)
-                },
-                background = background,
-                contentColor = contentColor,
-                fontSize = 16.sp,
-                enabled = !isChecking,
+            GlassDialogButton(
                 onClick = onButtonClick,
-            )
+                enabled = downloadState != UpdateDownloadState.Idle || !isChecking,
+                modifier = modifier.fillMaxWidth().height(buttonHeight),
+                role = if (hasUpdate || downloadState != UpdateDownloadState.Idle) {
+                    GlassDialogButtonRole.Primary
+                } else GlassDialogButtonRole.Normal,
+            ) {
+                Text(stringResource(label), style = MiuixTheme.textStyles.button)
+            }
         }
-    }
-}
-
-@Composable
-private fun ActionPill(
-    height: androidx.compose.ui.unit.Dp,
-    text: String,
-    background: Color,
-    contentColor: Color,
-    fontSize: androidx.compose.ui.unit.TextUnit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(CircleShape)
-            .background(background)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            fontSize = fontSize,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor
-        )
     }
 }

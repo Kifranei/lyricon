@@ -101,6 +101,12 @@
     <string name="item_text_word_motion">Word motion</string>
     <string name="item_text_word_motion_summary">CJK lyrics animate by character; Latin lyrics animate by word.</string>
     <string name="item_text_word_motion_amplitude">Animation strength</string>
+    <string name="item_text_word_motion_rise_percent">Rise duration (%)</string>
+    <string name="dialog_summary_text_word_motion_rise_percent">How much of each syllable or word the rise takes. Lower values make it faster.</string>
+    <string name="item_text_word_motion_wave_percent">Wave strength (%)</string>
+    <string name="dialog_summary_text_word_motion_wave_percent">Extra lift during the note. Set to 0 for a smooth rise without a dip.</string>
+    <string name="item_text_word_motion_emphasis_percent">Long note emphasis (%)</string>
+    <string name="dialog_summary_text_word_motion_emphasis_percent">Extra scaling and movement on sustained notes. Set to 0 to disable.</string>
     <string name="item_text_color_normal">Normal color</string>
     <string name="item_text_color_background">Background color</string>
     <string name="item_text_color_highlight">Highlight color</string>
@@ -349,8 +355,8 @@
     <string name="item_meizu_ticker_enable">Enable Flyme native status-bar lyrics</string>
     <string name="item_meizu_ticker_enable_summary">Show lyrics via Meizu ticker broadcast/notification. When enabled, the Xposed overlay injection is skipped to avoid double display.</string>
 
-    <string name="item_base_xiaomi_island_temp_hide">Hide super island</string>
-    <string name="item_base_xiaomi_island_temp_hide_summary">Hide the HyperOS super island only while lyrics are showing; it is restored once lyrics disappear.</string>
+    <string name="item_base_xiaomi_island_temp_hide">Temporarily disable Super Island</string>
+    <string name="item_base_xiaomi_island_temp_hide_summary">Disable Super Island while lyrics are visible, then return control to the system.</string>
     <string name="item_base_xiaomi_island_auto_shrink">Shrink lyrics for super island</string>
     <string name="item_base_xiaomi_island_auto_shrink_summary">When the super island appears, switch lyrics to the capsule-mode width automatically.</string>
     <string name="home_info_island_status">Super island status</string>

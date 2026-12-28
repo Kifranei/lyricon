@@ -6,6 +6,7 @@
 
 package io.github.proify.lyricon.app.activity.lyric.pkg.page
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
 import io.github.proify.lyricon.app.compose.OpaqueDropdownPopupTheme
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Column
@@ -26,14 +27,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.compose.IconActions
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import io.github.proify.lyricon.app.compose.preference.rememberBooleanPreference
 import io.github.proify.lyricon.app.compose.preference.rememberStringPreference
 import io.github.proify.lyricon.lyric.style.AnimStyle
 import io.github.proify.lyricon.lyric.view.yoyo.YoYoPresets
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import io.github.proify.lyricon.app.compose.Os4DropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
@@ -63,7 +64,7 @@ fun AnimPage(
         ) {
 
             item("enable") {
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(start = 16.dp, end = 16.dp)
                         .fillMaxWidth(),
@@ -105,13 +106,14 @@ fun AnimPage(
                     )
                 }
 
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(start = 16.dp, top = 16.dp, end = 16.dp)
                         .fillMaxWidth(),
                 ) {
                     OpaqueDropdownPopupTheme {
-                        Os4DropdownPreference(
+                        GlassDropdownPreference(
+                            backdrop = LocalGlassBackdrop.current,
                             startAction = {
                                 IconActions(painterResource(R.drawable.ic_speed))
                             },
@@ -128,7 +130,7 @@ fun AnimPage(
             }
 
             item("list") {
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)
                         .fillMaxWidth(),

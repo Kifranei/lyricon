@@ -6,19 +6,19 @@
 
 package io.github.proify.lyricon.app.activity.lyric
 
+import io.github.proify.lyricon.app.compose.AppToolBarContainer
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,18 +39,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import io.github.proify.android.extensions.inflate
 import io.github.proify.lyricon.app.BuildConfig
 import io.github.proify.lyricon.app.LyriconApp
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.bridge.AppBridgeConstants
 import io.github.proify.lyricon.app.bridge.LyriconBridge
-import io.github.proify.lyricon.app.compose.BlurTopAppBar
-import io.github.proify.lyricon.app.compose.LuckLoadingIndicator
-import io.github.proify.lyricon.app.compose.NavigationBackIcon
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import io.github.proify.lyricon.app.compose.custom.bonsai.core.Bonsai
 import io.github.proify.lyricon.app.compose.custom.bonsai.core.BonsaiStyle
 import io.github.proify.lyricon.app.compose.custom.bonsai.core.node.Branch
@@ -58,9 +53,8 @@ import io.github.proify.lyricon.app.compose.custom.bonsai.core.node.Leaf
 import io.github.proify.lyricon.app.compose.custom.bonsai.core.node.Node
 import io.github.proify.lyricon.app.compose.custom.bonsai.core.tree.Tree
 import io.github.proify.lyricon.app.compose.custom.bonsai.core.tree.TreeScope
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.MiuixScrollBehavior
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior
-import io.github.proify.lyricon.app.compose.theme.AppTheme
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import io.github.proify.lyricon.common.PackageNames
 import io.github.proify.lyricon.common.util.ViewTreeNode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,10 +65,10 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
@@ -229,73 +223,38 @@ abstract class ViewTreeActivity : AbstractLyricActivity() {
     private fun ViewTreeScreen() {
         val uiState by viewModel.uiState.collectAsState()
 
-        AppTheme {
-            ViewTreeContent(uiState)
-        }
-    }
-
-    @Composable
-    private fun ViewTreeContent(uiState: ViewTreeUiState) {
         val scrollBehavior = MiuixScrollBehavior()
-        val hazeState = rememberHazeState()
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            topBar = {
-                ViewTreeTopBar(
-                    title = getToolBarTitle(),
-                    hazeState = hazeState,
-                    scrollBehavior = scrollBehavior
-                )
-            }
+        AppToolBarContainer(
+            title = getToolBarTitle(),
+            canBack = true,
+            scrollBehavior = scrollBehavior,
+            actions = {
+                GlassIconButton(onClick = ::doResetSettings) {
+                    Icon(
+                        modifier = Modifier.size(26.dp),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MiuixTheme.colorScheme.onSurface,
+                    )
+                }
+            },
         ) { paddingValues ->
             OnScaffoldCreated()
 
             Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    uiState.viewTreeData != null -> {
-                        ViewTreeList(
-                            viewTree = uiState.viewTreeData,
-                            hazeState = hazeState,
-                            scrollBehavior = scrollBehavior,
-                            paddingValues = paddingValues
-                        )
-                    }
+                uiState.viewTreeData?.let { tree ->
+                    ViewTreeList(
+                        viewTree = tree,
+                        scrollBehavior = scrollBehavior,
+                        paddingValues = paddingValues,
+                    )
                 }
-
                 if (uiState.isLoading) {
                     LoadingIndicator(paddingValues)
                 }
             }
         }
-    }
-
-    @Composable
-    private fun ViewTreeTopBar(
-        title: String,
-        hazeState: HazeState,
-        scrollBehavior: ScrollBehavior
-    ) {
-        BlurTopAppBar(
-            hazeState = hazeState,
-            navigationIcon = { NavigationBackIcon() },
-            title = title,
-            scrollBehavior = scrollBehavior,
-            actions = {
-                Column(modifier = Modifier.padding(end = 14.dp)) {
-                    IconButton(
-                        onClick = ::doResetSettings,
-                    ) {
-                        Icon(
-                            modifier = Modifier.size(26.dp),
-                            imageVector = MiuixIcons.Delete,
-                            contentDescription = stringResource(id = R.string.action_delete),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            },
-        )
     }
 
     @Composable
@@ -306,14 +265,13 @@ abstract class ViewTreeActivity : AbstractLyricActivity() {
                 .padding(top = paddingValues.calculateTopPadding()),
             contentAlignment = Alignment.Center
         ) {
-            LuckLoadingIndicator()
+            InfiniteProgressIndicator()
         }
     }
 
     @Composable
     private fun ViewTreeList(
         viewTree: ViewTreeNode,
-        hazeState: HazeState,
         scrollBehavior: ScrollBehavior,
         paddingValues: PaddingValues
     ) {
@@ -327,7 +285,6 @@ abstract class ViewTreeActivity : AbstractLyricActivity() {
 
         Bonsai(
             modifier = Modifier
-                .hazeSource(hazeState)
                 .fillMaxSize()
                 .overScrollVertical()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)

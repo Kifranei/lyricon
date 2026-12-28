@@ -6,14 +6,13 @@
 
 package io.github.proify.lyricon.app.compose
 
-import android.annotation.SuppressLint
+import androidx.compose.foundation.layout.BoxScope
 import android.app.Activity
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,41 +34,35 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.fontscaling.MathUtils.lerp
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.activity.BaseActivity
 import androidx.compose.runtime.getValue
 import io.github.proify.android.extensions.defaultSharedPreferences
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import io.github.proify.lyricon.app.compose.preference.rememberBooleanPreference
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.TopAppBar
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import io.github.proify.lyricon.app.compose.effect.BgEffectBackground
 import io.github.proify.lyricon.app.compose.theme.AppTheme
-import io.github.proify.lyricon.app.compose.theme.CurrentThemeConfigs
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
+val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 val LocalBottomBarBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalFloatingBottomBarEnabled = staticCompositionLocalOf { false }
-val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
 val LocalSharedBackgroundEnabled = staticCompositionLocalOf { false }
 private val FloatingBottomBarScrollPadding = 96.dp
 
@@ -81,7 +73,7 @@ fun NavigationBackIcon(
         if (context is BaseActivity) context.onBackPressedDispatcher.onBackPressed()
     },
 ) {
-    IconButton(onClick = { backEvent.invoke() }) {
+    GlassIconButton(onClick = backEvent) {
         val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
         Icon(
@@ -90,57 +82,11 @@ fun NavigationBackIcon(
                 .graphicsLayer {
                     scaleX = if (isRtl) -1f else 1f
                 },
-            imageVector = MiuixIcons.Back,
-            contentDescription = stringResource(R.string.action_back)
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+            contentDescription = stringResource(R.string.action_back),
+            tint = MiuixTheme.colorScheme.onSurface,
         )
     }
-}
-
-@SuppressLint("RestrictedApi")
-@Composable
-fun BlurTopAppBar(
-    title: String,
-    modifier: Modifier = Modifier,
-    color: Color = Color.Transparent,
-    largeTitle: String? = null,
-    navigationIcon: @Composable () -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {},
-    scrollBehavior: io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior? = null,
-    defaultWindowInsetsPadding: Boolean = true,
-    horizontalPadding: Dp = 20.dp,
-    hazeState: HazeState? = null,
-    titleDropdown: Boolean = false,
-    titleOnClick: () -> Unit = {},
-) {
-    val blurRadius = if (isSystemInDarkTheme()) 50.dp else 25.dp
-    val hazeStyle = HazeStyle(
-        blurRadius = blurRadius,
-        noiseFactor = 0f,
-        backgroundColor = MiuixTheme.colorScheme.surface,
-        tint = HazeTint(
-            MiuixTheme.colorScheme.surface.copy(
-                if (scrollBehavior == null || scrollBehavior.state.collapsedFraction <= 0f) {
-                    1f
-                } else {
-                    lerp(1f, 0.76f, (scrollBehavior.state.collapsedFraction))
-                }
-            )
-        )
-    )
-
-    TopAppBar(
-        title = title,
-        modifier = if (hazeState != null) modifier.hazeEffect(hazeState, hazeStyle) else modifier,
-        color = color,
-        largeTitle = largeTitle,
-        navigationIcon = navigationIcon,
-        actions = actions,
-        scrollBehavior = scrollBehavior,
-        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-        horizontalPadding = horizontalPadding,
-        titleDropdown = titleDropdown,
-        titleOnClick = titleOnClick
-    )
 }
 
 @Composable
@@ -160,15 +106,13 @@ fun AppToolBarListContainer(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     scaffoldContent: @Composable () -> Unit = {},
-    titleDropdown: Boolean = false,
-    titleOnClick: () -> Unit = {},
     showEmpty: Boolean = false,
     empty: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
     AppTheme {
-        val bottomBarBackdrop = rememberLayerBackdrop()
-        val hazeState = remember { HazeState() }
+        val surfaceColor = MiuixTheme.colorScheme.surface
+        val bottomBarBackdrop = rememberLayerBackdrop(onDrawUnderlay = { drawRect(surfaceColor) })
         val scrollBehavior = MiuixScrollBehavior()
 
         val flowingBackground by rememberBooleanPreference(
@@ -182,22 +126,11 @@ fun AppToolBarListContainer(
             BarStylePrefs.KEY_PROGRESSIVE_TOP_BAR_BLUR,
             true
         )
-        // 顶栏渐进模糊（Halcyon EllaSmallTopAppBar 同款）：流光背景开启时顶栏保持透明以透出流光，不做渐进模糊
         val useProgressiveBlur = progressiveTopBarBlur && !flowingBackground
-        val surfaceColor = MiuixTheme.colorScheme.surface
-        val blurBackdrop = if (useProgressiveBlur) rememberProgressiveBlurBackdrop(surfaceColor) else null
-
-        val titleText = remember(title) {
-            when (title) {
-                is Int -> null
-                else -> title?.toString() ?: ""
-            }
-        }
 
         androidx.compose.runtime.CompositionLocalProvider(
             LocalBottomBarBackdrop provides bottomBarBackdrop,
-            LocalProgressiveTopBarBlur provides useProgressiveBlur,
-            LocalGlassBackdrop provides blurBackdrop,
+            LocalGlassBackdrop provides bottomBarBackdrop,
         ) {
             val floatingBottomPadding = if (LocalFloatingBottomBarEnabled.current) {
                 FloatingBottomBarScrollPadding
@@ -211,28 +144,17 @@ fun AppToolBarListContainer(
                 else MiuixTheme.colorScheme.surface,
                 bottomBar = bottomBar,
                 topBar = {
-                    val topBar = @Composable {
-                        BlurTopAppBar(
-                            // 流光模式下顶栏不做 haze 模糊、保持透明，让底层流光透出覆盖顶栏区域；
-                            // 渐进模糊时由外层 ProgressiveBlurTopBar 绘制背景
-                            hazeState = if (flowingBackground || useProgressiveBlur) null else hazeState,
-                            navigationIcon = {
-                                if (canBack) {
-                                    NavigationBackIcon(backEvent = backEvent)
-                                }
-                            },
-                            title = if (title is Int) stringResource(title) else (titleText ?: ""),
-                            scrollBehavior = scrollBehavior,
-                            actions = actions,
-                            titleDropdown = titleDropdown,
-                            titleOnClick = titleOnClick
-                        )
-                    }
-                    if (useProgressiveBlur) {
-                        ProgressiveBlurTopBar(backdrop = blurBackdrop, color = surfaceColor) { topBar() }
-                    } else {
-                        topBar()
-                    }
+                    GlassTopAppBar(
+                        title = if (title is Int) stringResource(title) else title?.toString().orEmpty(),
+                        progressiveBlur = useProgressiveBlur,
+                        backgroundAlpha = { if (flowingBackground) 0f else 1f },
+                        backdrop = bottomBarBackdrop,
+                        navigationIcon = {
+                            if (canBack) NavigationBackIcon(backEvent = backEvent)
+                        },
+                        scrollBehavior = scrollBehavior,
+                        actions = actions,
+                    )
                 }
             ) { paddingValues ->
                 scaffoldContent()
@@ -245,7 +167,6 @@ fun AppToolBarListContainer(
                     modifier = Modifier
                         .fillMaxSize()
                         .layerBackdrop(bottomBarBackdrop)
-                        .progressiveBlurSource(blurBackdrop)
                         .then(if (useProgressiveBlur) Modifier else Modifier.padding(top = topPadding))
                 ) {
 
@@ -258,8 +179,7 @@ fun AppToolBarListContainer(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .overScrollVertical()
-                                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                                .hazeSource(hazeState),
+                                .nestedScroll(scrollBehavior.nestedScrollConnection),
                             contentPadding = PaddingValues(
                                 top = if (useProgressiveBlur) topPadding else 0.dp,
                                 bottom = floatingBottomPadding +
@@ -332,65 +252,55 @@ fun AppToolBarContainer(
     canBack: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
-    titleDropdown: Boolean = false,
-    titleOnClick: () -> Unit = {},
-    scrollBehavior: io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior = MiuixScrollBehavior(),
-    hazeState: HazeState = rememberHazeState(),
+    scrollBehavior: ScrollBehavior = MiuixScrollBehavior(),
+    overlay: @Composable BoxScope.() -> Unit = {},
+    topBarContentModifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     AppTheme {
-        val bottomBarBackdrop = rememberLayerBackdrop()
         val progressiveTopBarBlur by rememberBooleanPreference(
             context.defaultSharedPreferences,
             BarStylePrefs.KEY_PROGRESSIVE_TOP_BAR_BLUR,
             true
         )
         val surfaceColor = MiuixTheme.colorScheme.surface
-        val blurBackdrop = if (progressiveTopBarBlur) rememberProgressiveBlurBackdrop(surfaceColor) else null
+        val bottomBarBackdrop = rememberLayerBackdrop(onDrawUnderlay = { drawRect(surfaceColor) })
         androidx.compose.runtime.CompositionLocalProvider(
             LocalBottomBarBackdrop provides bottomBarBackdrop,
-            LocalProgressiveTopBarBlur provides progressiveTopBarBlur,
-            LocalGlassBackdrop provides blurBackdrop,
+            LocalGlassBackdrop provides bottomBarBackdrop,
         ) {
             val floatingBottomPadding = if (LocalFloatingBottomBarEnabled.current) {
                 FloatingBottomBarScrollPadding
             } else {
                 0.dp
             }
-            Scaffold(
-                bottomBar = bottomBar,
-                topBar = {
-                    val topBar = @Composable {
-                        BlurTopAppBar(
-                            hazeState = if (progressiveTopBarBlur) null else hazeState,
-                            navigationIcon = {
-                                if (canBack) NavigationBackIcon(
-                                    backEvent = backEvent
-                                )
-                            },
+            Box(Modifier.fillMaxSize()) {
+                Scaffold(
+                    bottomBar = bottomBar,
+                    topBar = {
+                        GlassTopAppBar(
                             title = if (title is Int) stringResource(title) else title.toString(),
+                            contentModifier = topBarContentModifier,
+                            progressiveBlur = progressiveTopBarBlur,
+                            backdrop = bottomBarBackdrop,
+                            navigationIcon = {
+                                if (canBack) NavigationBackIcon(backEvent = backEvent)
+                            },
                             scrollBehavior = scrollBehavior,
                             actions = actions,
-                            titleDropdown = titleDropdown,
-                            titleOnClick = titleOnClick
                         )
                     }
-                    if (progressiveTopBarBlur) {
-                        ProgressiveBlurTopBar(backdrop = blurBackdrop, color = surfaceColor) { topBar() }
-                    } else {
-                        topBar()
+                ) { paddingValues ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(bottomBarBackdrop)
+                            .padding(bottom = floatingBottomPadding)
+                    ) {
+                        content(paddingValues)
                     }
                 }
-            ) { paddingValues ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .layerBackdrop(bottomBarBackdrop)
-                        .progressiveBlurSource(blurBackdrop)
-                        .padding(bottom = floatingBottomPadding)
-                ) {
-                    content(paddingValues)
-                }
+                overlay()
             }
         }
     }
@@ -438,7 +348,7 @@ fun ColoredIconBox(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
+        Icon(
             painter = androidx.compose.ui.res.painterResource(id = iconRes),
             modifier = modifier.size(iconSize),
             tint = Color.White,

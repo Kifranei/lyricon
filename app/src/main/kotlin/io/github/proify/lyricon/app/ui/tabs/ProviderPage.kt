@@ -55,17 +55,18 @@ import io.github.proify.lyricon.app.compose.preference.rememberIntPreference
 import io.github.proify.lyricon.app.util.AnimationEmoji
 import io.github.proify.lyricon.app.util.LaunchBrowserCompose
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -205,7 +206,7 @@ private fun DisplayOptionsAction(viewModel: LyricProviderViewModel) {
     )
 
     Row(modifier = Modifier.padding(end = 14.dp)) {
-        IconButton(onClick = { context.launchBrowser(context.getString(R.string.provider_release_home)) }) {
+        GlassIconButton(onClick = { context.launchBrowser(context.getString(R.string.provider_release_home)) }) {
             Icon(
                 modifier = Modifier.size(26.dp),
                 painter = painterResource(R.drawable.ic_github),
@@ -218,14 +219,14 @@ private fun DisplayOptionsAction(viewModel: LyricProviderViewModel) {
 
         // Changed from dropdown to a direct toggle for the "Expand" functionality as requested
         val isFullStyle = listStylePref == ViewMode.FULL
-        IconButton(onClick = {
+        GlassIconButton(onClick = {
             val nextStyle = if (isFullStyle) ViewMode.SHORT else ViewMode.FULL
             listStylePref = nextStyle
             viewModel.listStyle = nextStyle
         }) {
             Icon(
                 modifier = Modifier.size(24.dp),
-                imageVector = if (isFullStyle) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                painter = rememberSymbolPainter(if (isFullStyle) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1),
                 contentDescription = "Toggle Complete Expand",
                 tint = MiuixTheme.colorScheme.onSurface
             )
@@ -249,7 +250,7 @@ private fun ModuleCard(module: LyricModule, showTags: Boolean, viewModel: LyricP
         )
     }
 
-    Card(
+    GlassCard(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth(),
@@ -320,7 +321,7 @@ private fun ModuleTagsFlow(tags: List<ModuleTag>) {
         tags.forEach { tag ->
             val title =
                 if (tag.titleRes != -1) stringResource(tag.titleRes) else tag.title.orEmpty()
-            Card(
+            GlassCard(
                 modifier = Modifier.padding(end = 10.dp, top = 10.dp),
                 colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface),
                 onClick = {}

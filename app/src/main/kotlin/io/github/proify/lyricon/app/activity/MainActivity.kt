@@ -5,8 +5,7 @@
  */
 package io.github.proify.lyricon.app.activity
 
-import io.github.proify.lyricon.app.compose.GlassListPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
@@ -16,11 +15,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.basic.Scaffold
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -70,7 +70,7 @@ import io.github.proify.lyricon.app.ui.tabs.ConfigPage
 import io.github.proify.lyricon.app.ui.tabs.HomeTab
 import io.github.proify.lyricon.app.ui.tabs.rememberHomeShortcutCounts
 import io.github.proify.lyricon.app.ui.tabs.SettingsPage
-import io.github.proify.lyricon.app.compose.custom.miuix.extra.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import io.github.proify.lyricon.app.event.SettingChangedEvent
 import io.github.proify.lyricon.app.util.AppThemeUtils
 import io.github.proify.lyricon.app.util.Utils
@@ -80,12 +80,22 @@ import io.github.proify.lyricon.app.util.restartApp
 import io.github.proify.lyricon.common.PackageNames
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.IconButton
+import io.github.proify.lyricon.app.compose.liquid.rememberCombinedBackdrop
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.HomeButton
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -105,11 +115,16 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
         handleVersionUpdate()
 
         setContent {
-            MainContent(
-                model = viewModel,
-                onRestartSystemUI = ::restartSystemUI,
-                onRestartApp = ::restartApp
-            )
+            // 根 Scaffold 在页面与悬浮导航栏之上统一承载弹窗。
+            AppTheme {
+                Scaffold(containerColor = Color.Transparent) {
+                    MainContent(
+                        model = viewModel,
+                        onRestartSystemUI = ::restartSystemUI,
+                        onRestartApp = ::restartApp
+                    )
+                }
+            }
         }
         setupEventListeners()
 
@@ -195,7 +210,6 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
         val safeMode: State<Boolean> get() = _safeMode
         val isWaitingForReboot: State<Boolean> get() = _isWaitingForReboot
 
-        val showRestartMenu: MutableState<Boolean> = mutableStateOf(false)
         val isModuleActive: MutableState<Boolean> = mutableStateOf(false)
         var isServiceConnecting = mutableStateOf(false)
 
@@ -225,34 +239,16 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
         onRestartSystemUI: () -> Unit = {},
         onRestartApp: () -> Unit = {}
     ) {
-        val fallbackShowRestartMenu = remember { mutableStateOf(false) }
-        val showRestartMenuState = model?.showRestartMenu ?: fallbackShowRestartMenu
-
-        AdaptiveMainContent(
-            model = model,
-            showRestartMenuState = showRestartMenuState,
-            onRestartSystemUI = onRestartSystemUI,
-            onRestartApp = onRestartApp
-        )
-    }
-
-    @Composable
-    private fun AdaptiveMainContent(
-        model: MainViewModel?,
-        showRestartMenuState: MutableState<Boolean>,
-        onRestartSystemUI: () -> Unit,
-        onRestartApp: () -> Unit
-    ) {
         val context = LocalContext.current
         val sharedPreferences = remember { context.defaultSharedPreferences }
         var selectedIndex by rememberSaveable("home_config_settings") { mutableIntStateOf(0) }
         var isFloating by remember {
-            mutableStateOf(sharedPreferences.getBoolean("enable_floating_nav_bar", false))
+            mutableStateOf(sharedPreferences.getBoolean("enable_floating_nav_bar", true))
         }
         DisposableEffect(sharedPreferences) {
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
                 if (key == "enable_floating_nav_bar") {
-                    isFloating = preferences.getBoolean(key, false)
+                    isFloating = preferences.getBoolean(key, true)
                 }
             }
             sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
@@ -272,14 +268,14 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
         val floatingBarStyle by rememberIntPreference(
             sharedPreferences,
             BarStylePrefs.KEY_FLOATING_BAR_STYLE,
-            BarStylePrefs.STYLE_IOS,
+            BarStylePrefs.STYLE_OS4,
         )
         val sharedBackgroundEnabled = useRail && flowingBackground
         val showFloatingBar = isFloating && !useRail
         val items = listOf(
             MainBottomBarItem(
                 stringResource(R.string.tab_home),
-                MiuixIcons.Home
+                remember { MiuixIcons.Symbol.HomeButton.toImageVector() }
             ),
             MainBottomBarItem(
                 stringResource(R.string.tab_config),
@@ -298,8 +294,9 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
             )
         }
 
-        // 浮动液态玻璃底栏需要采样页面内容，所以在页面外层录制 backdrop 并以覆盖层绘制；
-        // 停靠底栏则交给页面 Scaffold 正常占位，避免列表尾部被遮挡。
+        val restartAnchor = rememberGlassPopupAnchor()
+        var showRestartMenu by remember(selectedIndex) { mutableStateOf(false) }
+        // 页面录制层供浮动底栏和图标菜单采样。
         val overlayBackdrop = rememberLayerBackdrop()
         val sharedBackgroundBackdrop = rememberLayerBackdrop()
         val pageBottomBar: @Composable () -> Unit = if (useRail || showFloatingBar) ({}) else bottomBarContent
@@ -314,14 +311,12 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Row(modifier = Modifier.fillMaxSize()) {
                         if (useRail) {
-                            AppTheme {
-                                MainNavigationRail(
-                                    items = items,
-                                    selectedIndex = selectedIndex,
-                                    onSelected = { selectedIndex = it },
-                                    backdrop = if (sharedBackgroundEnabled) sharedBackgroundBackdrop else null,
-                                )
-                            }
+                            MainNavigationRail(
+                                items = items,
+                                selectedIndex = selectedIndex,
+                                onSelected = { selectedIndex = it },
+                                backdrop = if (sharedBackgroundEnabled) sharedBackgroundBackdrop else null,
+                            )
                         }
                         Box(
                             modifier = Modifier
@@ -334,7 +329,14 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
                                     model = viewModel,
                                     shortcutCounts = homeShortcutCounts,
                                     actions = {
-                                        TopBarActions(showRestartMenuState, onRestartSystemUI, onRestartApp)
+                                        GlassIconButton(
+                                            onClick = { showRestartMenu = true },
+                                            modifier = Modifier.glassPopupAnchor(
+                                                restartAnchor, GlassTopAppBarDefaults.ButtonSize / 2
+                                            ),
+                                        ) {
+                                            RestartIcon(Modifier.glassPopupAnchorContent(restartAnchor))
+                                        }
                                     },
                                     bottomBar = pageBottomBar
                                 )
@@ -346,30 +348,41 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
                     }
 
                     if (showFloatingBar) {
-                        // 覆盖层在各页面的 AppTheme 之外，需要自己套主题，否则暗色下取到亮色配色
-                        AppTheme {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.BottomCenter
-                            ) {
-                                bottomBarContent()
-                            }
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            bottomBarContent()
                         }
                     }
 
-                    AppTheme {
-                        RestartFailedDialog(showState = viewModel.showRestartFailedDialog)
+                    RestartFailedDialog(showState = viewModel.showRestartFailedDialog)
+                    // 与底栏同级，采样页面及流光背景，不把菜单本身录入 backdrop。
+                    if (selectedIndex == 0) {
+                        GlassIconDropdownMenu(
+                            show = showRestartMenu,
+                            onDismissRequest = { showRestartMenu = false },
+                            anchor = restartAnchor,
+                            anchorContent = { RestartIcon() },
+                            backdrop = if (sharedBackgroundEnabled) {
+                                rememberCombinedBackdrop(sharedBackgroundBackdrop, overlayBackdrop)
+                            } else overlayBackdrop,
+                            entries = listOf(
+                                DropdownEntry(items = listOf(
+                                    DropdownItem(text = stringResource(R.string.restart_system_ui), onClick = onRestartSystemUI),
+                                    DropdownItem(text = stringResource(R.string.restart_app), onClick = onRestartApp),
+                                )),
+                            ),
+                        )
                     }
                 }
             }
             if (sharedBackgroundEnabled) {
-                AppTheme {
-                    BgEffectBackground(
-                        dynamicBackground = true,
-                        modifier = Modifier.fillMaxSize(),
-                        bgModifier = Modifier.layerBackdrop(sharedBackgroundBackdrop),
-                    ) { mainContent() }
-                }
+                BgEffectBackground(
+                    dynamicBackground = true,
+                    modifier = Modifier.fillMaxSize(),
+                    bgModifier = Modifier.layerBackdrop(sharedBackgroundBackdrop),
+                ) { mainContent() }
             } else {
                 mainContent()
             }
@@ -378,69 +391,28 @@ class MainActivity : BaseActivity(), LyriconApp.XposedServiceStateListener {
 
     @Composable
     private fun RestartFailedDialog(showState: MutableState<Boolean>) {
-        OverlayDialog(
+        GlassDialog(
+            backdrop = LocalGlassBackdrop.current,
             title = stringResource(R.string.restart_fail),
             summary = stringResource(R.string.message_app_restart_fail),
             show = showState.value,
             onDismissRequest = { showState.value = false }
         ) {
-            TextButton(
-                text = stringResource(R.string.ok),
+            GlassDialogButton(
                 onClick = { showState.value = false },
                 modifier = Modifier.fillMaxWidth()
-            )
+            ) { Text(stringResource(R.string.ok)) }
         }
     }
 
     @Composable
-    private fun TopBarActions(
-        showRestartMenu: MutableState<Boolean>,
-        onRestartSystemUI: () -> Unit,
-        onRestartApp: () -> Unit
-    ) {
-        Box(modifier = Modifier.padding(end = 14.dp)) {
-            IconButton(onClick = { showRestartMenu.value = true }) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    imageVector = MiuixIcons.Refresh,
-                    contentDescription = stringResource(id = R.string.action_restart),
-                    tint = MiuixTheme.colorScheme.onSurface
-                )
-            }
-
-            RestartMenuPopup(
-                showRestartMenu = showRestartMenu,
-                onRestartSystemUI = onRestartSystemUI,
-                onRestartApp = onRestartApp
-            )
-        }
-    }
-
-    @Composable
-    private fun RestartMenuPopup(
-        showRestartMenu: MutableState<Boolean>,
-        onRestartSystemUI: () -> Unit,
-        onRestartApp: () -> Unit
-    ) {
-        val items = listOf(
-            stringResource(R.string.restart_system_ui),
-            stringResource(R.string.restart_app)
+    private fun RestartIcon(modifier: Modifier = Modifier) {
+        Icon(
+            modifier = modifier.size(24.dp),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+            contentDescription = stringResource(R.string.action_restart),
+            tint = MiuixTheme.colorScheme.onSurface,
         )
-
-        GlassListPopup(
-            show = showRestartMenu.value,
-            onDismissRequest = { showRestartMenu.value = false },
-        ) {
-            items.forEachIndexed { index, string ->
-                GlassPopupItem(
-                    text = string,
-                    onClick = {
-                        if (index == 0) onRestartSystemUI() else onRestartApp()
-                        showRestartMenu.value = false
-                    },
-                )
-            }
-        }
     }
 
     @Preview(showBackground = true)

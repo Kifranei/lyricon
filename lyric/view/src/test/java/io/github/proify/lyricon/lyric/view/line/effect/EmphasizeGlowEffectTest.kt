@@ -21,6 +21,7 @@ class EmphasizeGlowEffectTest {
         strength: Float,
         currentTimeMs: Long = 500L,
         textSize: Float = 50f,
+        intensity: Float = 1f,
     ): UnitTransform {
         val unit = DrawUnit().apply {
             emphasisGroup = EmphasisGroup(
@@ -39,8 +40,18 @@ class EmphasizeGlowEffectTest {
             this.strength = strength
         }
         val out = UnitTransform()
-        EmphasizeGlowEffect().apply(unit, param, out)
+        val effect = EmphasizeGlowEffect()
+        effect.intensity = intensity
+        effect.apply(unit, param, out)
         return out
+    }
+
+    @Test
+    fun `zero emphasis leaves the word transform unchanged`() {
+        val out = apply(strength = 1f, intensity = 0f)
+        assertEquals(1f, out.scale, 0f)
+        assertEquals(0f, out.dx, 0f)
+        assertEquals(0f, out.dy, 0f)
     }
 
     @Test

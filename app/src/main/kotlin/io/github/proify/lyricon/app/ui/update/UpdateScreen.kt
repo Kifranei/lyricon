@@ -47,16 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.proify.lyricon.app.BuildConfig
 import io.github.proify.lyricon.app.R
-import io.github.proify.lyricon.app.compose.AppSmallTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import io.github.proify.lyricon.app.compose.NavigationBackIcon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class UpdateScreenMode {
@@ -152,24 +149,16 @@ fun UpdateScreen(onBack: () -> Unit) {
             .windowInsetsPadding(WindowInsets.statusBars)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            AppSmallTopAppBar(
+            GlassTopAppBar(
+                expandable = false,
                 title = if (displayMode == UpdateScreenMode.Centered) {
                     ""
                 } else {
                     stringResource(R.string.activity_update)
                 },
-                color = pageBackground,
+                isContentScrolled = false,
                 defaultWindowInsetsPadding = false,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Regular.Back,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
-                },
-                actions = {},
+                navigationIcon = { NavigationBackIcon(backEvent = onBack) },
             )
 
             val bottomContentPadding =

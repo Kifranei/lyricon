@@ -10,7 +10,6 @@ import android.app.Application
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,14 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.TooltipAnchorPosition
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,13 +37,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.compose.SwipeableItem
-import io.github.proify.lyricon.app.compose.custom.miuix.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import io.github.proify.lyricon.app.util.LyricPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,15 +50,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.AddCircle
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.AddCircle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 
 data class PackageSwitchUiState(
     val configureds: List<PackageItem> = emptyList(),
@@ -211,56 +205,53 @@ fun PackageSwitchBottomSheet(
         }
     }
 
-    if (showAddSheet.value) {
-        PackageSelectionBottomSheet(
-            show = showAddSheet,
-            initialSelectedPackages =
-                state.configureds
-                    .map { it.applicationInfo.packageName }
-                    .toSet(),
-            onSelectionChanged = { selectedPackages ->
-                scope.launch {
-                    handlePackageSelectionChanged(
+    PackageSelectionBottomSheet(
+        show = showAddSheet,
+        initialSelectedPackages =
+            state.configureds
+                .map { it.applicationInfo.packageName }
+                .toSet(),
+        onSelectionChanged = { selectedPackages ->
+            scope.launch {
+                handlePackageSelectionChanged(
+                    viewModel = viewModel,
+                    state = state,
+                    selectedPackages = selectedPackages,
+                    onSelect = onSelect,
+                )
+            }
+        },
+    )
+
+    PackageSwitchSheetContent(
+        show = show,
+        viewModel = viewModel,
+        state = state,
+        callbacks =
+            PackageSwitchCallbacks(
+                onDismiss = onDismiss,
+                onAddClick = { showAddSheet.value = true },
+                onSelect = { pkg ->
+                    viewModel.selectPackage(pkg)
+                    onSelect(pkg)
+                    onDismiss()
+                },
+                onRestore = onReset,
+                onEnable = { pkg, enabled ->
+                    viewModel.setPackageEnabled(arrayOf(pkg), enabled)
+                    onEnable(pkg, enabled)
+                },
+                onDelete = { pkg ->
+                    handlePackageDelete(
                         viewModel = viewModel,
                         state = state,
-                        selectedPackages = selectedPackages,
+                        packageToDelete = pkg,
                         onSelect = onSelect,
+                        onReset = onReset,
                     )
-                }
-            },
-        )
-    }
-
-    if (show) {
-        PackageSwitchSheetContent(
-            viewModel = viewModel,
-            state = state,
-            callbacks =
-                PackageSwitchCallbacks(
-                    onDismiss = onDismiss,
-                    onAddClick = { showAddSheet.value = true },
-                    onSelect = { pkg ->
-                        viewModel.selectPackage(pkg)
-                        onSelect(pkg)
-                        onDismiss()
-                    },
-                    onRestore = onReset,
-                    onEnable = { pkg, enabled ->
-                        viewModel.setPackageEnabled(arrayOf(pkg), enabled)
-                        onEnable(pkg, enabled)
-                    },
-                    onDelete = { pkg ->
-                        handlePackageDelete(
-                            viewModel = viewModel,
-                            state = state,
-                            packageToDelete = pkg,
-                            onSelect = onSelect,
-                            onReset = onReset,
-                        )
-                    },
-                ),
-        )
-    }
+                },
+            ),
+    )
 }
 
 // ============================================================================
@@ -366,24 +357,25 @@ data class PackageItemCallbacks(
 
 @Composable
 private fun PackageSwitchSheetContent(
+    show: Boolean,
     viewModel: PackageSwitchViewModel,
     state: PackageSwitchUiState,
     callbacks: PackageSwitchCallbacks,
 ) {
     val packageItems = state.configureds
-    val showState = remember { mutableStateOf(true) }
 
-    WindowBottomSheet(
-        show = showState.value,
+    GlassBottomSheet(
+        backdrop = LocalGlassBackdrop.current,
+        show = show,
         modifier = Modifier,
         title = stringResource(R.string.manage_app_styles),
         startAction = null,
         endAction = {
             Row {
-                IconButton(onClick = callbacks.onAddClick) {
+                GlassIconButton(onClick = callbacks.onAddClick) {
                     Icon(
                         modifier = Modifier.size(26.dp),
-                        imageVector = MiuixIcons.AddCircle,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.AddCircle),
                         contentDescription = stringResource(R.string.action_add),
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
@@ -391,11 +383,7 @@ private fun PackageSwitchSheetContent(
                 Spacer(modifier = Modifier.width(16.dp))
             }
         },
-        backgroundColor = MiuixTheme.colorScheme.surface,
-        onDismissRequest = {
-            showState.value = false
-            callbacks.onDismiss()
-        },
+        onDismissRequest = callbacks.onDismiss,
         insideMargin = DpSize(0.dp, 0.dp),
         content = {
             LazyColumn(
@@ -438,7 +426,6 @@ private fun PackageSwitchSheetContent(
         })
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PackageListItem(
     state: PackageItemState,
@@ -451,27 +438,13 @@ private fun PackageListItem(
         modifier = modifier,
         rightActions = { close ->
             TooltipBox(
-                positionProvider =
-                    TooltipDefaults.rememberTooltipPositionProvider(
-                        TooltipAnchorPosition.Above,
-                    ),
-                tooltip = {
-                    PlainTooltip {
-                        Text(
-                            stringResource(R.string.action_reset),
-                            color = Color.White,
-                            fontSize = 14.sp,
-                        )
-                    }
-                },
-                state = rememberTooltipState(),
+                text = stringResource(R.string.action_reset),
+                positioning = TooltipAnchorPosition.Above,
             ) {
                 Row {
-                    IconButton(
-                        modifier =
-                            Modifier
-                                .size(40.dp)
-                                .background(Color(color = 0xFFFF9800), CircleShape),
+                    GlassIconButton(
+                        size = 40.dp,
+                        fill = Color(color = 0xFFFF9800),
                         onClick = {
                             callbacks.onRestore()
                             close()
@@ -492,26 +465,12 @@ private fun PackageListItem(
 
             if (!state.item.isDefault) {
                 TooltipBox(
-                    positionProvider =
-                        TooltipDefaults.rememberTooltipPositionProvider(
-                            TooltipAnchorPosition.Above,
-                        ),
-                    tooltip = {
-                        PlainTooltip {
-                            Text(
-                                stringResource(R.string.action_delete),
-                                color = Color.White,
-                                fontSize = 14.sp,
-                            )
-                        }
-                    },
-                    state = rememberTooltipState(),
+                    text = stringResource(R.string.action_delete),
+                    positioning = TooltipAnchorPosition.Above,
                 ) {
-                    IconButton(
-                        modifier =
-                            Modifier
-                                .size(40.dp)
-                                .background(MiuixTheme.colorScheme.error, CircleShape),
+                    GlassIconButton(
+                        size = 40.dp,
+                        fill = MiuixTheme.colorScheme.error,
                         onClick = {
                             callbacks.onDelete()
                             close()
@@ -532,14 +491,14 @@ private fun PackageListItem(
             Spacer(modifier = Modifier.width(16.dp))
         },
     ) { closeAction ->
-        Card(
+        GlassCard(
             modifier =
                 Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
         ) {
             CheckboxPreference(
-                startActions = {
+                startAction = {
                     AsyncAppIcon(
                         application = state.item.applicationInfo,
                         modifier = Modifier.size(40.dp),

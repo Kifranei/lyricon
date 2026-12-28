@@ -6,7 +6,12 @@
 
 package io.github.proify.lyricon.app.activity.lyric
 
-import io.github.proify.lyricon.app.compose.GlassEntriesPopup
+import androidx.compose.foundation.layout.fillMaxSize
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import android.app.Activity
 import android.content.ClipData
 import android.graphics.Color
@@ -84,16 +89,19 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.basic.Scaffold
 import java.util.Locale
 
 /**
@@ -354,75 +362,90 @@ private fun AiExplainSheet(title: String, artist: String, album: String, lyrics:
         }
     )
 
-    WindowBottomSheet(
-        show = true,
-        title = "音乐解读",
-        endAction = {
-            Box {
-                IconButton(onClick = { state.showMenu = true }) {
-                    Icon(
-                        imageVector = MiuixIcons.More,
-                        contentDescription = "更多操作",
-                    )
+    var showSheet by remember { mutableStateOf(true) }
+    val anchor = rememberGlassPopupAnchor()
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
+            GlassBottomSheet(
+                backdrop = LocalGlassBackdrop.current,
+                show = showSheet,
+                title = "音乐解读",
+                endAction = {
+                    GlassIconButton(
+                        onClick = { state.showMenu = true },
+                        modifier = Modifier.glassPopupAnchor(anchor, GlassTopAppBarDefaults.ButtonSize / 2),
+                    ) {
+                        ExplainMenuIcon(Modifier.glassPopupAnchorContent(anchor))
+                    }
+                },
+                onDismissRequest = { showSheet = false },
+                onDismissFinished = { (context as? Activity)?.finish() },
+                insideMargin = DpSize(0.dp, 0.dp),
+                enableNestedScroll = false,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize()
+                        .verticalScroll(scrollState)
+                ) {
+                    // 顶部间距
+                    Spacer(Modifier.height(10.dp))
+
+                    // ---- 思考过程（可折叠，默认折叠；state 与消费循环常驻，折叠不丢内容） ----
+                    if (state.reasoningVisible) {
+                        ReasoningSection(
+                            channel = state.reasoningChannel,
+                            epoch = state.contentEpoch,
+                            expanded = state.thinkingExpanded,
+                            onExpandedChange = { state.thinkingExpanded = it },
+                            onDelta = { state.reasoningText += it },
+                        )
+                        Spacer(Modifier.height(16.dp))
+                    }
+
+                    // ---- 等待 AI 响应：加载指示，避免页面空白 ----
+                    if (state.isLoading && !state.contentVisible) {
+                        LoadingIndicator()
+                    }
+
+                    // ---- 解读正文（增量 append 渲染：树稳定，段间距 16dp） ----
+                    if (state.contentVisible) {
+                        SelectionContainer {
+                            AiStreamingMarkdownText(
+                                flow = state.contentChannel,
+                                epoch = state.contentEpoch,
+                                onDelta = { state.contentText += it },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                            )
+                        }
+                    }
+
+                    // 底部间距
+                    Spacer(Modifier.height(16.dp))
                 }
-                // 位于底部弹窗内：页面 backdrop 被弹窗遮住，使用不透明填充
-                GlassEntriesPopup(
-                    show = state.showMenu,
-                    entries = menuEntries,
-                    onDismissRequest = { state.showMenu = false },
-                    backdrop = null,
-                )
             }
-        },
-        onDismissRequest = { (context as? Activity)?.finish() },
-        backgroundColor = MiuixTheme.colorScheme.surface,
-        insideMargin = DpSize(0.dp, 0.dp),
-        enableNestedScroll = false,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateContentSize()
-                .verticalScroll(scrollState)
-        ) {
-            // 顶部间距
-            Spacer(Modifier.height(10.dp))
-
-            // ---- 思考过程（可折叠，默认折叠；state 与消费循环常驻，折叠不丢内容） ----
-            if (state.reasoningVisible) {
-                ReasoningSection(
-                    channel = state.reasoningChannel,
-                    epoch = state.contentEpoch,
-                    expanded = state.thinkingExpanded,
-                    onExpandedChange = { state.thinkingExpanded = it },
-                    onDelta = { state.reasoningText += it },
-                )
-                Spacer(Modifier.height(16.dp))
-            }
-
-            // ---- 等待 AI 响应：加载指示，避免页面空白 ----
-            if (state.isLoading && !state.contentVisible) {
-                LoadingIndicator()
-            }
-
-            // ---- 解读正文（增量 append 渲染：树稳定，段间距 16dp） ----
-            if (state.contentVisible) {
-                SelectionContainer {
-                    AiStreamingMarkdownText(
-                        flow = state.contentChannel,
-                        epoch = state.contentEpoch,
-                        onDelta = { state.contentText += it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                    )
-                }
-            }
-
-            // 底部间距
-            Spacer(Modifier.height(16.dp))
         }
+        GlassIconDropdownMenu(
+            show = state.showMenu,
+            onDismissRequest = { state.showMenu = false },
+            anchor = anchor,
+            anchorContent = { ExplainMenuIcon() },
+            entries = menuEntries,
+            backdrop = null,
+        )
     }
+}
+
+@Composable
+private fun ExplainMenuIcon(modifier: Modifier = Modifier) {
+    Icon(
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+        contentDescription = "更多操作",
+        modifier = modifier,
+    )
 }
 
 /**
@@ -476,7 +499,7 @@ private fun ReasoningSection(
             }
         }
 
-        Card(
+        GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),

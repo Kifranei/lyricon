@@ -16,7 +16,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
+import top.yukonga.miuix.kmp.basic.Icon
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -39,14 +44,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.proify.lyricon.app.R
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.ColorPalette
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -63,28 +71,23 @@ fun ColorPaletteDialog(
     content: @Composable () -> Unit = {}
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    var selectedColor by remember(initialColor) { mutableStateOf(initialColor) }
-    var hexInput by remember(initialColor) { mutableStateOf(selectedColor.toHexString()) }
-    val clipboard = LocalClipboard.current
-    val hapticFeedback = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-
     fun dismiss() {
         show.value = false
         keyboardController?.hide()
     }
 
-    OverlayBottomSheet (
+    GlassBottomSheet(
+        backdrop = LocalGlassBackdrop.current,
         show = show.value,
         modifier = Modifier,
         title = title,
         endAction = {
-            IconButton(onClick = {
+            GlassIconButton(onClick = {
                 onDelete()
                 dismiss()
             }) {
                 Icon(
-                    imageVector = MiuixIcons.Delete,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                     tint = LocalContentColor.current,
                     contentDescription = "Delete"
                 )
@@ -92,6 +95,13 @@ fun ColorPaletteDialog(
         },
         onDismissRequest = { dismiss() },
         content = {
+            var selectedColor by remember(initialColor) { mutableStateOf(initialColor) }
+            val hexInput = rememberTextFieldState(selectedColor.toHexString())
+            LaunchedEffect(hexInput.text) {
+                val parsed = runCatching { hexInput.text.toString().parseHexColor() }.getOrNull()
+                if (parsed != null && parsed.toArgb() != selectedColor.toArgb()) selectedColor = parsed
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -102,32 +112,13 @@ fun ColorPaletteDialog(
                         color = selectedColor,
                         onColorChanged = {
                             selectedColor = it
-                            hexInput = it.toHexString()
+                            hexInput.setTextAndPlaceCursorAtEnd(it.toHexString())
                         }
                     )
 
                     Spacer(Modifier.height(ITEM_SPACING))
 
-                    HexInputRow(
-                        hexInput = hexInput,
-                        onHexInputChange = {
-                            hexInput = it
-                            runCatching { selectedColor = it.parseHexColor() }
-                        },
-                        onCopy = {
-                            scope.launch { clipboard.copyText(hexInput) }
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        },
-                        onPaste = {
-                            scope.launch {
-                                clipboard.pasteText()?.let { text ->
-                                    hexInput = text
-                                    runCatching { selectedColor = text.parseHexColor() }
-                                }
-                            }
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        }
-                    )
+                    HexInputRow(hexInput)
 
                     content()
                     Spacer(Modifier.height(ITEM_SPACING))
@@ -147,29 +138,30 @@ fun ColorPaletteDialog(
 }
 
 @Composable
-private fun HexInputRow(
-    hexInput: String,
-    onHexInputChange: (String) -> Unit,
-    onCopy: () -> Unit,
-    onPaste: () -> Unit
-) {
+internal fun HexInputRow(hexInput: TextFieldState) {
+    val clipboard = LocalClipboard.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
     Row(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TextField(
+        GlassTextField(
             modifier = Modifier.weight(1f),
-            value = hexInput,
-            onValueChange = onHexInputChange,
+            state = hexInput,
             label = stringResource(id = R.string.hint_custom_color),
-            singleLine = true
+            lineLimits = TextFieldLineLimits.SingleLine
         )
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        IconButton(
-            backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
-            onClick = onCopy,
+        GlassIconButton(
+            fill = MiuixTheme.colorScheme.secondaryVariant,
+            onClick = {
+                scope.launch { clipboard.copyText(hexInput.text.toString()) }
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+            },
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_copy),
@@ -180,9 +172,12 @@ private fun HexInputRow(
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        IconButton(
-            backgroundColor = MiuixTheme.colorScheme.secondaryVariant,
-            onClick = onPaste,
+        GlassIconButton(
+            fill = MiuixTheme.colorScheme.secondaryVariant,
+            onClick = {
+                scope.launch { clipboard.pasteText()?.let { hexInput.setTextAndPlaceCursorAtEnd(it) } }
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+            },
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_paste),
@@ -199,18 +194,16 @@ private fun DialogButtonRow(
     onConfirm: () -> Unit
 ) {
     Row(horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(
-            text = stringResource(R.string.cancel),
+        GlassDialogButton(
             onClick = onCancel,
             modifier = Modifier.weight(1f)
-        )
+        ) { Text(stringResource(R.string.cancel)) }
         Spacer(Modifier.width(ITEM_SPACING))
-        TextButton(
-            text = stringResource(R.string.action_confirm),
+        GlassDialogButton(
             onClick = onConfirm,
             modifier = Modifier.weight(1f),
-            colors = ButtonDefaults.textButtonColorsPrimary()
-        )
+            role = GlassDialogButtonRole.Primary
+        ) { Text(stringResource(R.string.action_confirm)) }
     }
 }
 
@@ -222,10 +215,10 @@ private suspend fun Clipboard.pasteText(): String? {
     return getClipEntry()?.clipData?.getItemAt(0)?.text?.toString()
 }
 
-private fun Color.toHexString(): String =
+internal fun Color.toHexString(): String =
     String.format("#%08X", toArgb())
 
-private fun String.parseHexColor(): Color {
+internal fun String.parseHexColor(): Color {
     var hex = removePrefix("#")
     if (hex.length == 6) hex = "FF$hex"
     require(hex.length == 8) { "Invalid color format: $this" }
