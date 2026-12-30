@@ -23,13 +23,14 @@ import io.github.proify.lyricon.app.compose.preference.rememberBooleanPreference
 import io.github.proify.lyricon.app.compose.preference.rememberStringPreference
 import io.github.proify.lyricon.app.util.LyricPrefs
 import io.github.proify.lyricon.common.PackageNames
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Reset
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -48,12 +49,12 @@ class ProviderLyricSettingsActivity : BaseActivity() {
 
 @Composable fun ProviderLyricsSettingsAction(provider: String, label: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    IconButton(modifier = modifier, minWidth = 48.dp, minHeight = 48.dp, onClick = {
+    GlassIconButton(modifier = modifier, size = 48.dp, onClick = {
         context.startActivity(Intent(context, ProviderLyricSettingsActivity::class.java)
             .putExtra(ProviderLyricSettingsActivity.EXTRA_PROVIDER, provider)
             .putExtra(ProviderLyricSettingsActivity.EXTRA_LABEL, label))
     }) {
-        Icon(MiuixIcons.Settings, contentDescription = stringResource(R.string.provider_lyrics_settings),
+        Icon(rememberSymbolPainter(MiuixIcons.Symbol.Settings), contentDescription = stringResource(R.string.provider_lyrics_settings),
             tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
     }
 }
@@ -78,9 +79,9 @@ class ProviderLyricSettingsActivity : BaseActivity() {
     }
     AppToolBarListContainer(title = stringResource(R.string.provider_lyrics_settings), canBack = true,
         actions = {
-            IconButton(modifier = Modifier.padding(end = 12.dp), minWidth = 48.dp, minHeight = 48.dp,
+            GlassIconButton(modifier = Modifier.padding(end = 12.dp), size = 48.dp,
                 onClick = { resetProvider() }) {
-                Icon(MiuixIcons.Reset, contentDescription = stringResource(R.string.provider_lyrics_reset),
+                Icon(rememberSymbolPainter(MiuixIcons.Symbol.Reset), contentDescription = stringResource(R.string.provider_lyrics_reset),
                     tint = MiuixTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
             }
         }) {
@@ -93,7 +94,7 @@ class ProviderLyricSettingsActivity : BaseActivity() {
             }
         }
         item("controls") {
-            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            GlassCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 SwitchPreference(title = stringResource(R.string.provider_lyrics_disable_all),
                     summary = stringResource(R.string.provider_lyrics_disable_all_summary), checked = disableAll,
                     onCheckedChange = { disableAll = it; notifyChange() })

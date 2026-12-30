@@ -53,13 +53,12 @@ import io.github.proify.lyricon.app.BuildConfig
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.activity.LicensesActivity
 import io.github.proify.lyricon.app.activity.UpdateActivity
-import io.github.proify.lyricon.app.compose.AppSmallTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import io.github.proify.lyricon.app.compose.effect.BgEffectBackground
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import io.github.proify.lyricon.app.compose.NavigationBackIcon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -72,9 +71,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
+import top.yukonga.miuix.kmp.material.isRenderEffectSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -112,20 +109,13 @@ fun AboutScreen(
 
     Scaffold(
         topBar = {
-            AppSmallTopAppBar(
+            GlassTopAppBar(
+                expandable = false,
                 title = stringResource(R.string.activity_about),
                 scrollBehavior = scrollBehavior,
-                color = colorScheme.surface.copy(alpha = scrollProgress.coerceIn(0f, 1f)),
-                titleColor = colorScheme.onSurface.copy(alpha = scrollProgress),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Regular.Back,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = colorScheme.onSurface,
-                        )
-                    }
-                },
+                backgroundAlpha = { scrollProgress },
+                titleAlpha = { scrollProgress },
+                navigationIcon = { NavigationBackIcon(backEvent = onBack) },
             )
         },
     ) { innerPadding ->
@@ -335,7 +325,7 @@ private fun FrostedCard(
     content: @Composable () -> Unit,
 ) {
     val isDark = colorScheme.background.luminance() < 0.5f
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)

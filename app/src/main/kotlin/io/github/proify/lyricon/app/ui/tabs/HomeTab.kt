@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,13 +50,9 @@ import io.github.proify.lyricon.app.activity.lyric.provider.LyricProviderActivit
 import io.github.proify.lyricon.app.activity.lyric.pkg.PackageStyleActivity
 import io.github.proify.lyricon.app.activity.MainActivity.MainViewModel
 import io.github.proify.lyricon.app.bridge.AppBridge
-import io.github.proify.lyricon.app.bridge.AppBridgeConstants
-import io.github.proify.lyricon.app.bridge.LyriconBridge
 import io.github.proify.lyricon.app.compose.AppToolBarListContainer
 import io.github.proify.lyricon.app.compose.theme.CurrentThemeConfigs
-import io.github.proify.lyricon.app.util.Utils
-import io.github.proify.lyricon.common.PackageNames
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -93,7 +89,7 @@ fun HomeTab(
 
         item("listening_history") {
             val context = LocalContext.current
-            Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).fillMaxWidth(), onClick = {
+            GlassCard(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).fillMaxWidth(), onClick = {
                 context.startActivity(Intent(context, io.github.proify.lyricon.app.history.ListeningHistoryActivity::class.java))
             }) {
                 Column(Modifier.padding(16.dp)) {
@@ -140,7 +136,7 @@ private fun HomeStatusCard(safeMode: Boolean, isModuleActive: Boolean) {
         ImageVector.vectorResource(id = R.drawable.ic_home_status_warning)
     }
 
-    Card(
+    GlassCard(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp)
@@ -259,7 +255,7 @@ private fun HomeShortcutCard(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    Card(modifier = modifier, onClick = onClick) {
+    GlassCard(modifier = modifier, onClick = onClick) {
         Column(
             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -282,7 +278,7 @@ private fun HomeShortcutCard(
 
 @Composable
 private fun SystemInfoCard() {
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)

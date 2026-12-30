@@ -6,6 +6,7 @@
 
 package io.github.proify.lyricon.app.activity.lyric.pkg.page
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
 import io.github.proify.lyricon.app.compose.OpaqueDropdownPopupTheme
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,8 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.compose.IconActions
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior
-import io.github.proify.lyricon.app.compose.custom.miuix.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import io.github.proify.lyricon.app.compose.preference.DoubleInputPreference
 import io.github.proify.lyricon.app.compose.preference.IntInputPreference
 import io.github.proify.lyricon.app.compose.preference.LongInputPreference
@@ -38,10 +39,10 @@ import io.github.proify.lyricon.app.compose.preference.rememberBooleanPreference
 import io.github.proify.lyricon.app.util.editCommit
 import io.github.proify.lyricon.lyric.style.TextStyle
 import io.github.proify.lyricon.lyric.style.TextStyle.Companion.KEY_ENABLED_ENTER_ANIM
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
-import io.github.proify.lyricon.app.compose.Os4DropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
@@ -64,7 +65,7 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                     .fillMaxWidth(),
@@ -153,7 +154,7 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                     .fillMaxWidth(),
@@ -278,7 +279,7 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                     .fillMaxWidth(),
@@ -315,7 +316,7 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                     .fillMaxWidth(),
@@ -368,6 +369,39 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                     enabled = isWordMotionEnabled,
                     startAction = { IconActions(painterResource(R.drawable.percent_24px)) },
                 )
+
+                IntInputPreference(
+                    preferences = preferences,
+                    key = TextStyle.KEY_WORD_MOTION_RISE_PERCENT,
+                    title = stringResource(R.string.item_text_word_motion_rise_percent),
+                    dialogSummary = stringResource(R.string.dialog_summary_text_word_motion_rise_percent),
+                    defaultValue = TextStyle.Defaults.WORD_MOTION_RISE_PERCENT,
+                    range = 30..100,
+                    enabled = isWordMotionEnabled,
+                    startAction = { IconActions(painterResource(R.drawable.percent_24px)) },
+                )
+
+                IntInputPreference(
+                    preferences = preferences,
+                    key = TextStyle.KEY_WORD_MOTION_WAVE_PERCENT,
+                    title = stringResource(R.string.item_text_word_motion_wave_percent),
+                    dialogSummary = stringResource(R.string.dialog_summary_text_word_motion_wave_percent),
+                    defaultValue = TextStyle.Defaults.WORD_MOTION_WAVE_PERCENT,
+                    range = 0..200,
+                    enabled = isWordMotionEnabled,
+                    startAction = { IconActions(painterResource(R.drawable.percent_24px)) },
+                )
+
+                IntInputPreference(
+                    preferences = preferences,
+                    key = TextStyle.KEY_WORD_MOTION_EMPHASIS_PERCENT,
+                    title = stringResource(R.string.item_text_word_motion_emphasis_percent),
+                    dialogSummary = stringResource(R.string.dialog_summary_text_word_motion_emphasis_percent),
+                    defaultValue = TextStyle.Defaults.WORD_MOTION_EMPHASIS_PERCENT,
+                    range = 0..100,
+                    enabled = isWordMotionEnabled,
+                    startAction = { IconActions(painterResource(R.drawable.percent_24px)) },
+                )
             }
         }
 
@@ -382,7 +416,7 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                 )
             )
 
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 0.dp)
                     .fillMaxWidth(),
@@ -432,7 +466,7 @@ fun TextPage(scrollBehavior: ScrollBehavior, preferences: SharedPreferences) {
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)
                     .fillMaxWidth(),
@@ -530,7 +564,8 @@ private fun <T> DropdownPreference(
     }
 
     OpaqueDropdownPopupTheme {
-        Os4DropdownPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(iconRes)) },
             title = title,
             items = options,
@@ -606,14 +641,14 @@ private fun TypefaceCompose(preferences: SharedPreferences) {
     CheckboxPreference(
         checked = isTypefaceBoldEnabled,
         title = stringResource(R.string.item_text_typeface_bold),
-        startActions = { IconActions(painterResource(R.drawable.ic_formatbold)) },
+        startAction = { IconActions(painterResource(R.drawable.ic_formatbold)) },
         checkboxLocation = CheckboxLocation.End,
         onCheckedChange = { isTypefaceBoldEnabled = it }
     )
     CheckboxPreference(
         checked = isTypefaceItalicEnabled,
         title = stringResource(R.string.item_text_typeface_italic),
-        startActions = { IconActions(painterResource(R.drawable.ic_format_italic)) },
+        startAction = { IconActions(painterResource(R.drawable.ic_format_italic)) },
         checkboxLocation = CheckboxLocation.End,
         onCheckedChange = { isTypefaceItalicEnabled = it }
     )

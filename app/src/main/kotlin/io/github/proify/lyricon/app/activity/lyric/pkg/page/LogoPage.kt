@@ -6,6 +6,9 @@
 
 package io.github.proify.lyricon.app.activity.lyric.pkg.page
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import io.github.proify.lyricon.app.compose.OpaqueDropdownPopupTheme
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
@@ -39,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.mocharealm.gaze.capsule.ContinuousRoundedRectangle
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.compose.IconActions
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior
-import io.github.proify.lyricon.app.compose.custom.miuix.extra.OverlayDialog
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import io.github.proify.lyricon.app.compose.preference.DoubleInputPreference
 import io.github.proify.lyricon.app.compose.preference.LogoColorPreference
 import io.github.proify.lyricon.app.compose.preference.RectInputPreference
@@ -50,16 +53,16 @@ import io.github.proify.lyricon.app.compose.preference.rememberStringPreference
 import io.github.proify.lyricon.app.util.Utils
 import io.github.proify.lyricon.lyric.style.BasicStyle
 import io.github.proify.lyricon.lyric.style.LogoStyle
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import io.github.proify.lyricon.app.compose.Os4SpinnerPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
@@ -75,16 +78,14 @@ fun LogoPage(
         null
     )
 
-    if (showCustomLogoDialog.value) {
-        CustomLogoInputDialog(
-            preferences = preferences,
-            show = showCustomLogoDialog,
-            initialText = customLogoStr ?: "",
-            onConfirm = { text ->
-                customLogoStr = text.ifBlank { null }
-            }
-        )
-    }
+    CustomLogoInputDialog(
+        preferences = preferences,
+        show = showCustomLogoDialog,
+        initialText = customLogoStr ?: "",
+        onConfirm = { text ->
+            customLogoStr = text.ifBlank { null }
+        }
+    )
 
     LazyColumn(
         modifier = Modifier
@@ -102,7 +103,7 @@ fun LogoPage(
                     bottom = 10.dp
                 )
             )
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
@@ -156,7 +157,7 @@ fun LogoPage(
                         bottom = 10.dp
                     )
                 )
-                Card(
+                GlassCard(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .fillMaxWidth()
@@ -191,7 +192,7 @@ fun LogoPage(
                 )
             )
 
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(start = 16.dp, end = 16.dp, bottom = 0.dp)
                     .fillMaxWidth()
@@ -233,12 +234,11 @@ fun LogoPage(
                         logoStyle = LogoStyle.STYLE_LOGO_CUSTOM
                     },
                     endActions = {
-                        IconButton(
+                        GlassIconButton(
                             onClick = {
                                 showCustomLogoDialog.value = true
                             },
-                            minWidth = 28.dp,
-                            minHeight = 28.dp
+                            size = 28.dp
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.keyboard_24px),
@@ -261,7 +261,7 @@ fun LogoPage(
                 )
             )
 
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth()
@@ -340,10 +340,11 @@ private fun LogoGravity(preferences: SharedPreferences) {
     }
 
     OpaqueDropdownPopupTheme {
-        Os4SpinnerPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(R.drawable.ic_stack)) },
             title = stringResource(R.string.item_logo_position),
-            items = optionResIds.map { DropdownItem(title = stringResource(it)) },
+            items = optionResIds.map { stringResource(it) },
             selectedIndex = selectedIndex,
             onSelectedIndexChange = { index ->
                 order = optionKeys[index]
@@ -360,26 +361,27 @@ private fun CustomLogoInputDialog(
     onConfirm: (String) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val textState = remember { mutableStateOf(initialText) }
-    val scrollState = rememberScrollState()
-
-    var colorful by rememberBooleanPreference(
-        preferences,
-        "lyric_style_logo_custom_colorful",
-        false
-    )
-
     fun dismiss() {
         keyboardController?.hide()
         if (show.value) show.value = false
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalGlassBackdrop.current,
         title = stringResource(R.string.custom_logo_dialog_title),
         summary = stringResource(R.string.custom_logo_dialog_summary),
         show = show.value,
         onDismissRequest = { dismiss() }
     ) {
+        val textState = rememberTextFieldState(initialText)
+        val scrollState = rememberScrollState()
+
+        var colorful by rememberBooleanPreference(
+            preferences,
+            "lyric_style_logo_custom_colorful",
+            false
+        )
+
         Column(
             modifier = Modifier
                 .imePadding()
@@ -391,13 +393,11 @@ private fun CustomLogoInputDialog(
                     .weight(1f, fill = false)
                     .verticalScroll(scrollState)
             ) {
-                TextField(
-                    value = textState.value,
-                    onValueChange = { textState.value = it },
+                GlassTextField(
+                    state = textState,
                     modifier = Modifier
                         .fillMaxWidth(),
-                    maxLines = 12,
-                    singleLine = false,
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 12),
                 )
             }
 
@@ -416,23 +416,21 @@ private fun CustomLogoInputDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                TextButton(
-                    text = stringResource(R.string.cancel),
+                GlassDialogButton(
                     onClick = { dismiss() },
                     modifier = Modifier.weight(1f)
-                )
+                ) { Text(stringResource(R.string.cancel)) }
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                TextButton(
-                    text = stringResource(R.string.action_confirm),
+                GlassDialogButton(
                     onClick = {
-                        onConfirm(textState.value)
+                        onConfirm(textState.text.toString())
                         dismiss()
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) { Text(stringResource(R.string.action_confirm)) }
             }
         }
     }

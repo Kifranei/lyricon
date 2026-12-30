@@ -61,23 +61,21 @@ fun RectInputPreference(
     val currentSummary = summary?.invoke(rectF)
         ?: "${rectF.left.formatToString()}, ${rectF.top.formatToString()}, ${rectF.right.formatToString()}, ${rectF.bottom.formatToString()}"
 
-    if (showDialog.value) {
-        RectFInputDialog(
-            initialLeft = rectF.left,
-            initialTop = rectF.top,
-            initialRight = rectF.right,
-            initialBottom = rectF.bottom,
-            show = showDialog,
-            title = title,
-            summary = dialogSummary,
-            onConfirm = { left, top, right, bottom ->
-                val rectF = RectF(left, top, right, bottom)
-                preferences.editCommit {
-                    putString(key, rectF.toJson())
-                }
+    RectFInputDialog(
+        initialLeft = rectF.left,
+        initialTop = rectF.top,
+        initialRight = rectF.right,
+        initialBottom = rectF.bottom,
+        show = showDialog,
+        title = title,
+        summary = dialogSummary,
+        onConfirm = { left, top, right, bottom ->
+            val rectF = RectF(left, top, right, bottom)
+            preferences.editCommit {
+                putString(key, rectF.toJson())
             }
-        )
-    }
+        }
+    )
 
     ArrowPreference(
         title = title,

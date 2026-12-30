@@ -9,8 +9,8 @@ package io.github.proify.lyricon.app.compose
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,10 +30,10 @@ val GOOGLE_COLORS: List<Color> = listOf(
 @Composable
 fun GoogleRainbowText(
     text: String,
-    style: TextStyle = LocalTextStyle.current,
+    style: TextStyle = MiuixTheme.textStyles.main,
 ) {
     val gradientBrush = Brush.linearGradient(colors = GOOGLE_COLORS)
-    Text(
+    BasicText(
         text = text,
         style = style.copy(brush = gradientBrush)
     )

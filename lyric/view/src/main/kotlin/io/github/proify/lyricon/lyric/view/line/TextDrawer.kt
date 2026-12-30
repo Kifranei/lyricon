@@ -103,7 +103,7 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
                 model.isAlignedRight -> viewWidth - model.width
                 else -> 0f
             }
-            translate(xOffset, 0f)
+            translate(xOffset + model.textLeftBearingPadding, 0f)
 
             if (scrollOnly) {
                 canvas.drawText(model.wordText, 0f, y, normPaint)
@@ -116,31 +116,22 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
                 bgPaint.shader = null
             }
 
-            if (charMotionEnabled) {
-                val bgClipStart = if (useGradient) 0f else highlightWidth
-                drawAnimatedUnits(
-                    canvas,
-                    model,
-                    highlightWidth,
-                    bgClipStart,
-                    Float.MAX_VALUE,
-                    viewHeight,
-                    y,
-                    bgPaint,
-                    renderGlow = true
-                )
-            } else if (!useGradient) {
-                canvas.withSave {
-                    canvas.clipRect(highlightWidth, 0f, Float.MAX_VALUE, viewHeight.toFloat())
-                    canvas.drawText(model.wordText, 0f, y, bgPaint)
+            // 只裁剪高亮与底色的分界线。斜体墨迹可能跨过相邻字的 advance 边界。
+            val left = -model.textLeftBearingPadding
+            canvas.withSave {
+                if (!useGradient && highlightWidth > 0f) {
+                    clipRect(highlightWidth, 0f, model.width, viewHeight.toFloat())
                 }
-            } else {
-                canvas.drawText(model.wordText, 0f, y, bgPaint)
+                if (charMotionEnabled) {
+                    drawAnimatedUnits(canvas, model, highlightWidth, viewHeight, y, bgPaint, renderGlow = true)
+                } else {
+                    drawText(model.wordText, 0f, y, bgPaint)
+                }
             }
 
             if (highlightWidth > 0f) {
                 canvas.withSave {
-                    canvas.clipRect(0f, 0f, highlightWidth, viewHeight.toFloat())
+                    canvas.clipRect(left, 0f, highlightWidth, viewHeight.toFloat())
 
                     if (useGradient) {
                         val baseShader = if (isRainbowHl) {
@@ -165,8 +156,6 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
                             canvas,
                             model,
                             highlightWidth,
-                            0f,
-                            highlightWidth,
                             viewHeight,
                             y,
                             hlPaint,
@@ -180,23 +169,11 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
         }
     }
 
-    /**
-     * 逐单元绘制：每个单元经 [LyricEffectEngine] 求变换后绘制。
-     *
-     * 为降低 RenderThread 负载，把「位移变换（dx/dy）相同、水平连续、完全落在裁剪区内」的
-     * 相邻单元合并为一次 clip + 一次 drawText；带非平凡变换（透明度/缩放）或被裁剪边界
-     * 穿过的单元单独绘制，保证与逐单元绘制完全一致。
-     *
-     * @param clipStart 裁剪区左边界（含）
-     * @param clipEnd 裁剪区右边界（不含）
-     * @param renderGlow 是否渲染辉光（阴影开销大，仅在需要的 pass 开启）
-     */
+    /** 合并变换相同的相邻单元。两个着色层共用分段方式，避免进度边缘改变字形。 */
     private fun drawAnimatedUnits(
         canvas: Canvas,
         model: LyricModel,
         highlightWidth: Float,
-        clipStart: Float,
-        clipEnd: Float,
         viewHeight: Int,
         baselineY: Float,
         paint: TextPaint,
@@ -218,19 +195,9 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
         fun flush() {
             if (!hasSegment) return
             hasSegment = false
-            canvas.withSave {
-                // 合并段整体带位移（dx/dy），裁剪区按位移后的范围与 pass 边界相交，
-                // 避免位移字形被原始边界切边。
-                val left = (segX0 + segDx).coerceAtLeast(clipStart)
-                val right = (segX1 + segDx).coerceAtMost(clipEnd)
-                if (left < right) {
-                    clipRect(left, 0f, right, viewHeight.toFloat())
-                    drawText(model.wordText, segTextStart, segTextEnd, segX0 + segDx, baselineY + segDy, paint)
-                }
-            }
+            canvas.drawText(model.wordText, segTextStart, segTextEnd, segX0 + segDx, baselineY + segDy, paint)
         }
 
-        // 返回 false 表示后续单元都在裁剪区右侧之外，可提前结束本 pass。
         fun addUnit(
             textStart: Int,
             textLength: Int,
@@ -241,33 +208,21 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
             endMs: Long,
             emphasisGroup: EmphasisGroup?,
             emphasisCharIndex: Int
-        ): Boolean {
-            if (x0 >= clipEnd) {
-                flush()
-                return false
-            }
-            if (x1 <= clipStart) {
-                flush()
-                return true
-            }
-
+        ) {
             val transform = effectEngine.prepareUnit(
                 textStart, textLength, x0, x1, isCjk, beginMs, endMs,
                 emphasisGroup, emphasisCharIndex
             )
-            val visibleLeft = x0.coerceAtLeast(clipStart)
-            val visibleRight = x1.coerceAtMost(clipEnd)
-            val fullyVisible = visibleLeft == x0 && visibleRight == x1
             val segmentable = transform.alpha == 1f && transform.scale == 1f &&
                     transform.glowRadius == 0f
-            if (!fullyVisible || !segmentable) {
+            if (!segmentable) {
                 flush()
                 drawUnit(
                     canvas, model.wordText, textStart, textLength, x0, x1,
-                    clipStart, clipEnd, viewHeight, baselineY, paint, transform,
+                    baselineY, paint, transform,
                     renderGlow
                 )
-                return true
+                return
             }
             if (hasSegment && transform.dx == segDx && transform.dy == segDy && x0 == segX1) {
                 segTextEnd = textStart + textLength
@@ -282,10 +237,9 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
                 segDx = transform.dx
                 segDy = transform.dy
             }
-            return true
         }
 
-        outer@ for (word in model.words) {
+        for (word in model.words) {
             val isCjk = word.isCjk
             val group = word.emphasisGroup
             if (isCjk || group != null) {
@@ -310,21 +264,19 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
                     }
                     val charGroupIndex = word.emphasisCharOffset + (if (isSpace) 0 else animCharIndex)
                     if (!isSpace) animCharIndex++
-                    if (!addUnit(
-                            word.textOffset + i, 1,
-                            word.charStartPositions[i], word.charEndPositions[i],
-                            isCjk, charBeginMs, charEndMs,
-                            charGroup, charGroupIndex
-                        )
-                    ) break@outer
+                    addUnit(
+                        word.textOffset + i, 1,
+                        word.charStartPositions[i], word.charEndPositions[i],
+                        isCjk, charBeginMs, charEndMs,
+                        charGroup, charGroupIndex
+                    )
                 }
             } else {
-                if (!addUnit(
-                        word.textOffset, word.text.length,
-                        word.startPosition, word.endPosition,
-                        isCjk, word.begin, word.end, null, 0
-                    )
-                ) break@outer
+                addUnit(
+                    word.textOffset, word.text.length,
+                    word.startPosition, word.endPosition,
+                    isCjk, word.begin, word.end, null, 0
+                )
             }
         }
         flush()
@@ -348,17 +300,6 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
         return (viewHeight / fullHeight).coerceIn(MIN_STRENGTH, 1f)
     }
 
-    /**
-     * 单个单元（或被裁剪边界截断的单元）带完整变换绘制：clip → scale → alpha → drawText。
-     * 辉光单元左右扩展裁剪区以容纳光晕，并通过 shadowLayer 渲染白色辉光。
-     *
-     * 裁剪区按**变换后**的字形范围与 pass 边界（[clipStart], [clipEnd]）相交：
-     * 缩放（围绕字符中心放大）与水平位移会改变字形实际范围，若仍按原始
-     * [x0, x1] 裁剪，放大/位移的字形会被切边，呈现异常变形。
-     *
-     * @param renderGlow 是否渲染辉光；false 时忽略 [UnitTransform.glowRadius]（如渐变模式下
-     * 高亮 pass 的重复辉光），节省每字一次带阴影的 drawText。
-     */
     private fun drawUnit(
         canvas: Canvas,
         wordText: String,
@@ -366,9 +307,6 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
         textLength: Int,
         x0: Float,
         x1: Float,
-        clipStart: Float,
-        clipEnd: Float,
-        viewHeight: Int,
         baselineY: Float,
         paint: TextPaint,
         transform: UnitTransform,
@@ -378,13 +316,7 @@ internal class TextDrawer(private val effectEngine: LyricEffectEngine) {
         val drawY = baselineY + transform.dy
         val glow = if (renderGlow) transform.glowRadius else 0f
 
-        // 缩放围绕字符中心对称放大：每侧溢出 (scale - 1) * 字宽 / 2。
-        val scaleOverflow = if (transform.scale > 1f) (x1 - x0) * (transform.scale - 1f) / 2f else 0f
-        val left = (x0 + transform.dx - scaleOverflow).coerceAtLeast(clipStart)
-        val right = (x1 + transform.dx + scaleOverflow).coerceAtMost(clipEnd)
-
         canvas.withSave {
-            clipRect(left - glow, 0f, right + glow, viewHeight.toFloat())
             if (transform.scale != 1f) {
                 // 围绕「位移后的字符中心」缩放：与源项目「scale 后整体平移」语义一致，
                 // 位移不被缩放放大。

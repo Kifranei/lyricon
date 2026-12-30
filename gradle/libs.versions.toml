@@ -20,7 +20,6 @@ opencc4j = "1.14.0"
 
 # Material
 material = "1.14.0"
-material3 = "1.5.0-alpha27"
 
 # Network / Logic / Serialization
 kotlinxSerializationJson = "1.11.0"
@@ -32,12 +31,8 @@ accompanistDrawablePainter = "0.37.3"
 androidsvg = "1.4"
 bonsai = "1.2.0"
 capsuleAndroid = "2.1.1-patch2"
-haze = "1.7.3"
 lottieCompose = "6.7.1"
-miuixUI = "0.9.4"
-miuixIcons = "0.9.4"
-miuixPreference = "0.9.4"
-miuixBlur = "0.9.4"
+miuix = "0.9.5-rc06"
 markdownRenderer = "0.45.0"
 okhttp = "5.5.0"
 openaiJava = "4.54.0"
@@ -64,7 +59,6 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 # ===== AndroidX Compose =====
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
@@ -86,12 +80,12 @@ accompanist-drawablepainter = { module = "com.google.accompanist:accompanist-dra
 androidsvg = { module = "com.caverock:androidsvg-aar", version.ref = "androidsvg" }
 bonsai-core = { module = "cafe.adriel.bonsai:bonsai-core", version.ref = "bonsai" }
 capsule-android = { module = "com.mocharealm.gaze:capsule-android", version.ref = "capsuleAndroid" }
-chrisbanes-haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieCompose" }
-miuix-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuixUI" }
-miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuixPreference" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuixIcons" }
-miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuixBlur" }
+miuix-android = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
+miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
+miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
+miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
 multiplatform-markdown-renderer = { module = "com.mikepenz:multiplatform-markdown-renderer", version.ref = "markdownRenderer" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 openai-java = { module = "com.openai:openai-java", version.ref = "openaiJava" }

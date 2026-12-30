@@ -50,6 +50,9 @@ data class TextStyle(
     var relativeProgressHighlight: Boolean = Defaults.RELATIVE_PROGRESS_HIGHLIGHT,
     var wordMotionEnabled: Boolean = Defaults.WORD_MOTION_ENABLED,
     var wordMotionAmplitude: Float = Defaults.WORD_MOTION_AMPLITUDE,
+    var wordMotionRisePercent: Int = Defaults.WORD_MOTION_RISE_PERCENT,
+    var wordMotionWavePercent: Int = Defaults.WORD_MOTION_WAVE_PERCENT,
+    var wordMotionEmphasisPercent: Int = Defaults.WORD_MOTION_EMPHASIS_PERCENT,
     var wordMotionCjkLiftFactor: Float = Defaults.WORD_MOTION_CJK_LIFT_FACTOR,
     var wordMotionCjkWaveFactor: Float = Defaults.WORD_MOTION_CJK_WAVE_FACTOR,
     var wordMotionLatinLiftFactor: Float = Defaults.WORD_MOTION_LATIN_LIFT_FACTOR,
@@ -83,6 +86,10 @@ data class TextStyle(
         const val KEY_TEXT_TRANSLATION_DISABLE = "lyric_style_text_translation_disable"
         const val KEY_WORD_MOTION_ENABLED = "lyric_style_text_word_motion_enabled"
         const val KEY_WORD_MOTION_AMPLITUDE = "lyric_style_text_word_motion_amplitude"
+
+        const val KEY_WORD_MOTION_RISE_PERCENT = "lyric_style_text_word_motion_rise_percent"
+        const val KEY_WORD_MOTION_WAVE_PERCENT = "lyric_style_text_word_motion_wave_percent"
+        const val KEY_WORD_MOTION_EMPHASIS_PERCENT = "lyric_style_text_word_motion_emphasis_percent"
 
         /** 旧版四个独立系数键，仅用于迁移到统一幅度。 */
         private const val LEGACY_KEY_CJK_LIFT_FACTOR = "lyric_style_text_word_motion_cjk_lift_factor"
@@ -128,9 +135,11 @@ data class TextStyle(
         const val RELATIVE_PROGRESS: Boolean = true
         const val RELATIVE_PROGRESS_HIGHLIGHT: Boolean = false
         const val WORD_MOTION_ENABLED: Boolean = false
-        /** 字词动画统一幅度：1 = 默认强度，作用于上浮与波浪因子的整体缩放。 */
         /** 字词动画统一幅度：1 = 默认强度，整体缩放上浮与波浪因子。 */
         const val WORD_MOTION_AMPLITUDE: Float = 1f
+        const val WORD_MOTION_RISE_PERCENT = 85
+        const val WORD_MOTION_WAVE_PERCENT = 100
+        const val WORD_MOTION_EMPHASIS_PERCENT = 100
         const val WORD_MOTION_CJK_LIFT_FACTOR: Float = 0.055f
         const val WORD_MOTION_CJK_WAVE_FACTOR: Float = 2.8f
         const val WORD_MOTION_LATIN_LIFT_FACTOR: Float = 0.065f
@@ -284,7 +293,15 @@ data class TextStyle(
                 Defaults.WORD_MOTION_CJK_LIFT_FACTOR
             ) / Defaults.WORD_MOTION_CJK_LIFT_FACTOR).coerceIn(0.25f, 3f)
         }
-        // 统一幅度整体缩放默认的上浮 / 波浪因子，用户只需调节一个滑块。
+        wordMotionRisePercent = preferences.getInt(
+            KEY_WORD_MOTION_RISE_PERCENT, Defaults.WORD_MOTION_RISE_PERCENT
+        ).coerceIn(30, 100)
+        wordMotionWavePercent = preferences.getInt(
+            KEY_WORD_MOTION_WAVE_PERCENT, Defaults.WORD_MOTION_WAVE_PERCENT
+        ).coerceIn(0, 200)
+        wordMotionEmphasisPercent = preferences.getInt(
+            KEY_WORD_MOTION_EMPHASIS_PERCENT, Defaults.WORD_MOTION_EMPHASIS_PERCENT
+        ).coerceIn(0, 100)
         wordMotionCjkLiftFactor = Defaults.WORD_MOTION_CJK_LIFT_FACTOR * wordMotionAmplitude
         wordMotionCjkWaveFactor = Defaults.WORD_MOTION_CJK_WAVE_FACTOR * wordMotionAmplitude
         wordMotionLatinLiftFactor = Defaults.WORD_MOTION_LATIN_LIFT_FACTOR * wordMotionAmplitude
@@ -363,6 +380,9 @@ data class TextStyle(
         )
         editor.putBoolean(KEY_WORD_MOTION_ENABLED, wordMotionEnabled)
         editor.putFloat(KEY_WORD_MOTION_AMPLITUDE, wordMotionAmplitude)
+        editor.putInt(KEY_WORD_MOTION_RISE_PERCENT, wordMotionRisePercent)
+        editor.putInt(KEY_WORD_MOTION_WAVE_PERCENT, wordMotionWavePercent)
+        editor.putInt(KEY_WORD_MOTION_EMPHASIS_PERCENT, wordMotionEmphasisPercent)
         editor.putFloat(
             "lyric_style_text_size_ratio_in_multi_line_mode",
             scaleInMultiLine

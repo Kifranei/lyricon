@@ -1,5 +1,6 @@
 package io.github.proify.lyricon.app.ui.tabs
 
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
 import android.content.Intent
 import android.content.ComponentName
 import android.content.pm.PackageManager
@@ -8,13 +9,10 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,15 +47,10 @@ import io.github.proify.lyricon.app.util.updateRemoteLyricStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.SpinnerEntry
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import io.github.proify.lyricon.app.compose.Os4DropdownPreference
-import io.github.proify.lyricon.app.compose.Os4SpinnerPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.DropdownItem
 
 @Composable
 fun SettingsPage(bottomBar: @Composable () -> Unit = {}) {
@@ -235,7 +228,7 @@ private fun FloatingBarSetting() {
     var floatingBarEnabled by rememberBooleanPreference(
         sharedPreferences,
         "enable_floating_nav_bar",
-        false
+        true
     )
 
     SwitchPreference(
@@ -248,14 +241,15 @@ private fun FloatingBarSetting() {
         }
     )
 
-    // 悬浮底栏样式：iOS 液态玻璃（原样式，默认）/ OS4 玻璃胶囊
+    // 悬浮底栏样式：iOS 液态玻璃 / OS4 玻璃胶囊（默认）
     var floatingBarStyle by rememberIntPreference(
         sharedPreferences,
         BarStylePrefs.KEY_FLOATING_BAR_STYLE,
-        BarStylePrefs.STYLE_IOS
+        BarStylePrefs.STYLE_OS4
     )
     OpaqueDropdownPopupTheme {
-        Os4DropdownPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(R.drawable.ic_extension)) },
             title = stringResource(R.string.item_floating_bottom_bar_style),
             items = listOf(
@@ -305,12 +299,13 @@ private fun FloatingBarSetting() {
         HyperOsDetector.STYLE_AUTO
     )
     val flowingStyleItems = listOf(
-        DropdownItem(title = stringResource(R.string.option_flowing_background_auto)),
-        DropdownItem(title = stringResource(R.string.option_flowing_background_os2)),
-        DropdownItem(title = stringResource(R.string.option_flowing_background_os3)),
+        stringResource(R.string.option_flowing_background_auto),
+        stringResource(R.string.option_flowing_background_os2),
+        stringResource(R.string.option_flowing_background_os3),
     )
     OpaqueDropdownPopupTheme {
-        Os4SpinnerPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(R.drawable.ic_palette)) },
             title = stringResource(R.string.item_flowing_background_style),
             items = flowingStyleItems,
@@ -343,7 +338,7 @@ private fun SettingsSectionCard(
     topPadding: Dp = 0.dp,
     content: @Composable () -> Unit
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier
             .padding(start = 16.dp, top = topPadding, end = 16.dp)
             .fillMaxWidth()
@@ -387,7 +382,8 @@ private fun ThemeSetting(onApplied: () -> Unit) {
     }
 
     OpaqueDropdownPopupTheme {
-        Os4DropdownPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(R.drawable.ic_routine)) },
             title = stringResource(R.string.item_app_theme_mode),
             items = themeModeOptions.map { stringResource(it.first) },
@@ -417,15 +413,12 @@ private fun LanguageSetting(onApplied: () -> Unit) {
         AppLangUtils.getCustomizeLang(context)
     }
 
-    val spinnerItems = remember(languageCodes) {
+    val languageItems = remember(languageCodes) {
         languageCodes.map { code ->
             val primaryName = context.resolveLanguageName(code)
             val fallbackName =
                 context.resolveLanguageName(code, AppLangUtils.DEFAULT_LOCALE)
-            SpinnerEntry(
-                title = primaryName,
-                summary = if (primaryName == fallbackName) null else fallbackName
-            )
+            if (primaryName == fallbackName) primaryName else "$primaryName ($fallbackName)"
         }
     }
 
@@ -434,10 +427,11 @@ private fun LanguageSetting(onApplied: () -> Unit) {
     }
 
     OpaqueDropdownPopupTheme {
-        Os4SpinnerPreference(
+        GlassDropdownPreference(
+            backdrop = LocalGlassBackdrop.current,
             startAction = { IconActions(painterResource(R.drawable.ic_language)) },
             title = stringResource(R.string.item_app_language),
-            items = spinnerItems,
+            items = languageItems,
             selectedIndex = selectedIndex,
             onSelectedIndexChange = { index ->
                 AppLangUtils.saveCustomizeLanguage(context, languageCodes[index])

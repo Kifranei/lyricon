@@ -6,6 +6,12 @@
 
 package io.github.proify.lyricon.app.activity.lyric.pkg
 
+import androidx.compose.foundation.clickable
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.CallOutMenu
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.basic.Icon
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -34,15 +40,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.rememberHazeState
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.activity.lyric.AbstractLyricActivity
 import io.github.proify.lyricon.app.activity.lyric.pkg.page.AnimPage
@@ -51,10 +54,9 @@ import io.github.proify.lyricon.app.activity.lyric.pkg.page.TextPage
 import io.github.proify.lyricon.app.activity.lyric.pkg.sheet.AppCache
 import io.github.proify.lyricon.app.activity.lyric.pkg.sheet.PackageSwitchBottomSheet
 import io.github.proify.lyricon.app.compose.AppToolBarContainer
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.MiuixScrollBehavior
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.ScrollBehavior
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.TabRow
-import io.github.proify.lyricon.app.compose.custom.miuix.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import io.github.proify.lyricon.app.util.LyricPrefs
 import io.github.proify.lyricon.app.util.editCommit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -196,7 +198,6 @@ internal fun PackageStyleScreen(viewModel: PackageStyleViewModel) {
     val view = LocalView.current
     val pagerState = rememberPagerState(pageCount = { TAB_COUNT })
     val scrollBehavior = MiuixScrollBehavior()
-    val hazeState: HazeState = rememberHazeState()
 
     val title by remember(currentPackageName) {
         derivedStateOf {
@@ -209,11 +210,21 @@ internal fun PackageStyleScreen(viewModel: PackageStyleViewModel) {
     AppToolBarContainer(
         title = title,
         canBack = true,
-        actions = {},
-        titleDropdown = true,
-        titleOnClick = { viewModel.showBottomSheet() },
+        topBarContentModifier = Modifier.clickable(
+            interactionSource = null,
+            indication = null,
+            onClickLabel = stringResource(R.string.manage_app_styles),
+            onClick = { viewModel.showBottomSheet() },
+        ),
+        actions = {
+            GlassIconButton(onClick = { viewModel.showBottomSheet() }) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.CallOutMenu),
+                    contentDescription = stringResource(R.string.manage_app_styles),
+                )
+            }
+        },
         scrollBehavior = scrollBehavior,
-        hazeState = hazeState,
     ) { paddingValues ->
 
         PackageSwitchBottomSheet(
@@ -265,21 +276,21 @@ private fun StyleTabRow(
     val selectedTabIndex = remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
-    TabRow(
+    GlassTabRow(
+        backdrop = null,
         height = 43.dp,
         modifier =
             Modifier
                 .padding(horizontal = 16.dp)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
         tabs = tabs,
-        selectedTabIndex = selectedTabIndex.intValue,
-        onTabSelected = { index ->
+        selectedIndex = selectedTabIndex.intValue,
+        onSelect = { index ->
             selectedTabIndex.intValue = index
             coroutineScope.launch {
                 pagerState.animateScrollToPage(index)
             }
         },
-        colors = TabRowDefaults.tabRowColors(backgroundColor = Color.Transparent)
     )
 
     LaunchedEffect(pagerState) {

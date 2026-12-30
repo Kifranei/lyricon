@@ -131,7 +131,7 @@ internal class ScrollTextRenderer : LineRenderer {
 
         if (offset < vw && offset + model.width > 0) {
             canvas.withTranslation(x = offset) {
-                drawText(model.text, 0f, cachedBaseline, paint)
+                drawText(model.text, model.textLeftBearingPadding, cachedBaseline, paint)
             }
         }
 
@@ -141,7 +141,7 @@ internal class ScrollTextRenderer : LineRenderer {
                 val ghostX = rightEdge + ghostSpacing
                 if (ghostX < vw) {
                     canvas.withTranslation(x = ghostX) {
-                        drawText(model.text, 0f, cachedBaseline, paint)
+                        drawText(model.text, model.textLeftBearingPadding, cachedBaseline, paint)
                     }
                 }
             }

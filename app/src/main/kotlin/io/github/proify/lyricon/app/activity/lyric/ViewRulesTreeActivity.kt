@@ -44,11 +44,12 @@ import io.github.proify.lyricon.common.PackageNames
 import io.github.proify.lyricon.common.util.ViewTreeNode
 import io.github.proify.lyricon.lyric.style.BasicStyle
 import io.github.proify.lyricon.lyric.style.VisibilityRule
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 
 class ViewRulesTreeActivity : ViewTreeActivity() {
     internal val viewModel: RuleViewModel by viewModels()
@@ -167,11 +168,11 @@ class ViewRulesTreeActivity : ViewTreeActivity() {
 
         val context = LocalContext.current
 
-        WindowBottomSheet(
+        GlassBottomSheet(
+            backdrop = LocalGlassBackdrop.current,
             show = show.value,
             modifier = Modifier,
             title = nodeId,
-            backgroundColor = MiuixTheme.colorScheme.surface,
             onDismissRequest = { show.value = false },
             insideMargin = DpSize(0.dp, 0.dp),
             content = {
@@ -195,7 +196,7 @@ class ViewRulesTreeActivity : ViewTreeActivity() {
         onModeSelected: (Int) -> Unit,
         context: Context
     ) {
-        Card(
+        GlassCard(
             modifier =
                 Modifier
                     .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)

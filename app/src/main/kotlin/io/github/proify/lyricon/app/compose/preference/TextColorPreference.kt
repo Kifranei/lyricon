@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -32,13 +32,14 @@ import io.github.proify.lyricon.app.compose.color.ColorBox
 import io.github.proify.lyricon.app.compose.color.MultiColorEditPaletteDialog
 import io.github.proify.lyricon.app.util.editCommit
 import io.github.proify.lyricon.lyric.style.RainbowTextColor
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 private val ITEM_SPACING = 16.dp
@@ -105,20 +106,20 @@ private fun TextColorBottomSheet(
     onReset: () -> Unit,
     onColorChange: () -> Unit
 ) {
-    OverlayBottomSheet(
+    GlassBottomSheet(
+        backdrop = LocalGlassBackdrop.current,
         show = isVisible.value,
         modifier = Modifier,
         title = title,
-        backgroundColor = MiuixTheme.colorScheme.surface,
         endAction = {
             if (textColor.hasCustomColors()) {
                 Row {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         isVisible.value = false
                         onReset()
                     }) {
                         Icon(
-                            imageVector = MiuixIcons.Delete,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                             contentDescription = "Reset color"
                         )
                     }
@@ -150,7 +151,7 @@ private fun ColorSettingsContent(
     textColor: RainbowTextColor,
     onColorChange: () -> Unit
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier
             .padding(horizontal = ITEM_SPACING)
             .fillMaxWidth()
@@ -166,7 +167,7 @@ private fun ColorSettingsContent(
 
     Spacer(modifier = Modifier.height(ITEM_SPACING))
 
-    Card(
+    GlassCard(
         modifier = Modifier
             .padding(horizontal = ITEM_SPACING)
             .fillMaxWidth()

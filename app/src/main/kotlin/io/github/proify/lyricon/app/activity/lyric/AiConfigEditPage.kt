@@ -31,7 +31,7 @@ import io.github.proify.android.extensions.json
 import io.github.proify.lyricon.app.R
 import io.github.proify.lyricon.app.compose.AppToolBarListContainer
 import io.github.proify.lyricon.app.compose.IconActions
-import io.github.proify.lyricon.app.compose.custom.miuix.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import io.github.proify.lyricon.app.compose.preference.DoubleInputPreference
 import io.github.proify.lyricon.app.compose.preference.StringInputPreference
 import io.github.proify.lyricon.app.util.LyricPrefs
@@ -44,20 +44,22 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /**
  * AI 提供商配置编辑页（独立二级 Activity）。
@@ -103,11 +105,11 @@ fun AiConfigEditPage(
         canBack = true,
         backEvent = onBack,
         actions = {
-            IconButton(onClick = {
+            GlassIconButton(onClick = {
                 showDelete = true
             }) {
                 Icon(
-                    imageVector = MiuixIcons.Delete,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                     contentDescription = stringResource(R.string.item_ai_config_more),
                 )
             }
@@ -119,7 +121,7 @@ fun AiConfigEditPage(
                 text = stringResource(R.string.section_ai_config_name),
                 insideMargin = SectionTitlePadding
             )
-            Card(
+            GlassCard(
                 modifier = SectionCardModifier,
             ) {
                 StringInputPreference(
@@ -155,7 +157,7 @@ fun AiConfigEditPage(
                 text = stringResource(R.string.section_ai_config_connection),
                 insideMargin = SectionTitlePadding
             )
-            Card(
+            GlassCard(
                 modifier = SectionCardModifier,
             ) {
                 // Base URL
@@ -211,7 +213,7 @@ fun AiConfigEditPage(
                 text = stringResource(R.string.section_ai_config_params),
                 insideMargin = SectionTitlePadding
             )
-            Card(
+            GlassCard(
                 modifier = SectionCardModifier,
             ) {
                 DoubleInputPreference(
@@ -293,15 +295,14 @@ fun AiConfigEditPage(
     }
 
     // ---- 删除确认 ----
-    if (showDelete) {
-        ConfirmDeleteDialog(
-            onDismiss = { showDelete = false },
-            onConfirm = {
-                showDelete = false
-                onDelete()
-            },
-        )
-    }
+    ConfirmDeleteDialog(
+        show = showDelete,
+        onDismiss = { showDelete = false },
+        onConfirm = {
+            showDelete = false
+            onDelete()
+        },
+    )
 }
 
 /** 各小节标题的统一内边距（与 [AiLaboratoryActivity] 的小节标题一致）。 */
@@ -345,18 +346,18 @@ private fun AiConfigEditModelPreference(
         value = config.model,
         onValueChange = { onModelChange(it) },
         endActions = {
-            IconButton(
+            GlassIconButton(
                 onClick = {
-                    if (isLoading) return@IconButton
+                    if (isLoading) return@GlassIconButton
                     val apiKey = config.apiKey
                     if (apiKey.isNullOrBlank()) {
                         toast(apiKeyNotSet)
-                        return@IconButton
+                        return@GlassIconButton
                     }
                     val baseUrl = config.baseUrl
                     if (baseUrl.isNullOrBlank()) {
                         toast(apiKeyNotSet)
-                        return@IconButton
+                        return@GlassIconButton
                     }
                     isLoading = true
                     scope.launch {
@@ -380,42 +381,39 @@ private fun AiConfigEditModelPreference(
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.width(24.dp))
                 } else {
-                    Icon(imageVector = MiuixIcons.Search, contentDescription = null)
+                    Icon(painter = rememberSymbolPainter(MiuixIcons.Symbol.Search), contentDescription = null)
                 }
             }
         },
     )
 
-    if (showDialog) {
-        @Suppress("KotlinConstantConditions")
-        WindowBottomSheet(
-            show = showDialog,
-            title = stringResource(R.string.dialog_title_available_models),
-            onDismissRequest = { showDialog = false },
-            backgroundColor = MiuixTheme.colorScheme.surface,
-            insideMargin = DpSize(0.dp, 0.dp),
+    GlassBottomSheet(
+        backdrop = LocalGlassBackdrop.current,
+        show = showDialog,
+        title = stringResource(R.string.dialog_title_available_models),
+        onDismissRequest = { showDialog = false },
+        insideMargin = DpSize(0.dp, 0.dp),
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .overScrollVertical()
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .overScrollVertical()
-            ) {
-                models.forEach { model ->
-                    item(key = model) {
-                        Card(
-                            modifier = Modifier
-                                .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)
-                                .fillMaxWidth()
-                        ) {
-                            CheckboxPreference(
-                                title = model,
-                                checked = config.model == model,
-                                onCheckedChange = {
-                                    onModelChange(model)
-                                    showDialog = false
-                                },
-                            )
-                        }
+            models.forEach { model ->
+                item(key = model) {
+                    GlassCard(
+                        modifier = Modifier
+                            .padding(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp)
+                            .fillMaxWidth()
+                    ) {
+                        CheckboxPreference(
+                            title = model,
+                            checked = config.model == model,
+                            onCheckedChange = {
+                                onModelChange(model)
+                                showDialog = false
+                            },
+                        )
                     }
                 }
             }
@@ -483,31 +481,31 @@ internal data class OpenAiModel(
 /** 删除确认弹窗。 */
 @Composable
 private fun ConfirmDeleteDialog(
+    show: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    WindowDialog(
+    GlassDialog(
+        backdrop = LocalGlassBackdrop.current,
         title = stringResource(R.string.dialog_title_delete_config),
         summary = stringResource(R.string.dialog_summary_delete_config),
-        show = true,
+        show = show,
         onDismissRequest = onDismiss,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            TextButton(
-                text = stringResource(R.string.cancel),
+            GlassDialogButton(
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f),
-            )
+            ) { Text(stringResource(R.string.cancel)) }
             Spacer(Modifier.width(20.dp))
-            TextButton(
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                text = stringResource(R.string.action_delete),
+            GlassDialogButton(
+                role = GlassDialogButtonRole.Destructive,
                 onClick = onConfirm,
                 modifier = Modifier.weight(1f),
-            )
+            ) { Text(stringResource(R.string.action_delete)) }
         }
     }
 }

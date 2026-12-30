@@ -103,6 +103,12 @@
     <string name="item_text_word_motion">字词动画</string>
     <string name="item_text_word_motion_summary">中日韩歌词按字符动画，英文等拉丁文字按单词动画。</string>
     <string name="item_text_word_motion_amplitude">动画幅度</string>
+    <string name="item_text_word_motion_rise_percent">上浮时长占比（%）</string>
+    <string name="dialog_summary_text_word_motion_rise_percent">以单字或单词的演唱时长为基准，数值越小，上浮越快。</string>
+    <string name="item_text_word_motion_wave_percent">波浪强度（%）</string>
+    <string name="dialog_summary_text_word_motion_wave_percent">控制唱到时额外抬起的高度。设为 0 时只平滑上浮，不回落。</string>
+    <string name="item_text_word_motion_emphasis_percent">长音强调（%）</string>
+    <string name="dialog_summary_text_word_motion_emphasis_percent">控制长音的额外缩放和位移。设为 0 可关闭强调。</string>
     <string name="item_text_color_normal">正常颜色</string>
     <string name="item_text_color_background">背景颜色</string>
     <string name="item_text_color_highlight">高亮颜色</string>
@@ -358,8 +364,8 @@
     <string name="item_meizu_ticker_enable">启用 Flyme 原生状态栏歌词</string>
     <string name="item_meizu_ticker_enable_summary">通过魅族 Ticker 广播/通知显示歌词；开启后将跳过词幕覆盖层注入，避免双重显示。</string>
 
-    <string name="item_base_xiaomi_island_temp_hide">隐藏超级岛</string>
-    <string name="item_base_xiaomi_island_temp_hide_summary">仅在歌词显示时隐藏超级岛，歌词消失后自动恢复。</string>
+    <string name="item_base_xiaomi_island_temp_hide">临时关闭超级岛</string>
+    <string name="item_base_xiaomi_island_temp_hide_summary">歌词显示时临时关闭超级岛，歌词消失后由系统决定是否恢复显示。</string>
     <string name="item_base_xiaomi_island_auto_shrink">超级岛出现时缩短歌词</string>
     <string name="item_base_xiaomi_island_auto_shrink_summary">检测到超级岛显示时，歌词自动切换为胶囊模式宽度。</string>
     <string name="home_info_island_status">超级岛状态</string>

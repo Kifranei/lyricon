@@ -80,10 +80,8 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
             if (field == value) return
             field = value
             syncRenderer.isCharMotionEnabled = value.enabled
-            waveEffect.cjkLiftFactor = value.cjkLiftFactor
-            waveEffect.cjkWaveFactor = value.cjkWaveFactor
-            waveEffect.latinLiftFactor = value.latinLiftFactor
-            waveEffect.latinWaveFactor = value.latinWaveFactor
+            waveEffect.motion = value
+            emphasizeGlowEffect.intensity = value.emphasisStrength
             requestLayout()
             invalidate()
         }
@@ -131,10 +129,9 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
     private val lineState = LineState()
     private val scrollRenderer = ScrollTextRenderer()
 
-    /** 默认特效：与旧版逐字波峰动画逐值等价。 */
-    private val waveEffect = WaveLiftEffect()
+    private val waveEffect = WaveLiftEffect(wordMotion)
 
-    /** 强调辉光特效：时长 >= 1s 的词逐字缩放 + 位移 + 白色辉光。 */
+    /** 长音逐字缩放与位移。 */
     private val emphasizeGlowEffect = EmphasizeGlowEffect()
 
     /** 特效引擎：按注册顺序叠加 [effects] 并对每个单元求变换。 */
@@ -249,6 +246,7 @@ open class LyricLineView(context: Context, attrs: AttributeSet? = null) :
             startScrolling()
         } else {
             activeRenderer.seek(_model, lineState, posMs, measuredWidth, measuredHeight)
+            invalidate()
             animator.startIfNeeded()
         }
     }

@@ -10,7 +10,6 @@ package io.github.proify.lyricon.xposed.systemui.hook
 
 import android.content.ContentResolver
 import android.content.Context
-import android.graphics.Canvas
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -19,44 +18,24 @@ import android.view.View
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.proify.lyricon.xposed.logger.YLog
-import java.lang.ref.WeakReference
+import java.lang.reflect.Method
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-/**
- * 小米超级岛（HyperOS 灵动岛）监听与临时隐藏控制器。
- *
- * HyperOS 3 的灵动岛不在 SystemUI 主进程的 WindowManagerGlobal.mViews 里
- * （实测该列表仅含 ShellDropTarget 等少数窗口），也不通过标准
- * `View.setVisibility` 显隐——因此早期基于窗口扫描 / setVisibility 拦截的方案全部失效。
- *
- * 逆向 MIUISystemUIPlugin 后发现灵动岛内容视图
- * [miui.systemui.dynamicisland.window.content.DynamicIslandContentView] 暴露了
- * 明文的 `showIslandLayout()` / `hideIslandLayout()` 显隐 API。本控制器直接 hook
- * 这两个方法：
- *  - 记录内容视图实例，并以 `showIslandLayout` 是否被系统调用推断岛的"想显示"状态；
- *  - 歌词显示时对实例调用 `hideIslandLayout()` 抑制岛，歌词消失后调用
- *    `showIslandLayout()` 恢复；
- *  - 系统在抑制期间若再次 `showIslandLayout`，立即改判为隐藏，避免闪现。
- *
- * 插件类由 SystemUI 用独立 ClassLoader 动态加载，主 ClassLoader 通常加载不到，
- * 因此通过全局 `View.onAttachedToWindow` 钩子在任一 `miui.systemui.dynamicisland.*`
- * 视图 attach 时自举拿到插件 ClassLoader，再 hook 上述方法。
- */
+/** 监听超级岛显隐，歌词展示期间通过插件自身的窗口状态机临时关闭超级岛。 */
 object XiaomiIslandHooker {
     private const val TAG = "XiaomiIslandHooker"
     private const val ISLAND_PKG_PREFIX = "miui.systemui.dynamicisland"
     private const val ISLAND_CONTENT_CLASS =
         "miui.systemui.dynamicisland.window.content.DynamicIslandContentView"
 
-    /** 灵动岛窗口根视图（FrameLayout 子类，含背景胶囊 + 内容）。拦截其绘制以整体隐藏 */
     private const val ISLAND_WINDOW_CLASS =
         "miui.systemui.dynamicisland.window.DynamicIslandWindowView"
 
     private val listeners = CopyOnWriteArrayList<IslandStateChangeListener>()
 
-    /** 系统是否"想显示"灵动岛（不含本模块的抑制动作） */
+    /** 插件报告的内容显示状态 */
     @Volatile
     var isShowing: Boolean = false
         private set
@@ -66,26 +45,13 @@ object XiaomiIslandHooker {
 
     private var lastNotifiedShowing: Boolean? = null
 
-    /** 已捕获的灵动岛内容视图实例（DynamicIslandContentView） */
-    private val contentViews = mutableListOf<WeakReference<Any>>()
-    private val contentViewsLock = Any()
+    private class IslandController(val applyHidden: Method, val isHidden: Method, val getState: Method)
 
-    /** 已捕获的灵动岛窗口根视图（DynamicIslandWindowView），绘制被拦截以整体隐藏 */
-    private val windowViews = mutableListOf<WeakReference<View>>()
-    private val windowViewsLock = Any()
-
-    /**
-     * SystemUI 与 miui.systemui.plugin 可能使用不同的 ClassLoader；hook 状态必须按
-     * ClassLoader 记录，否则先初始化的加载器会把后来的插件加载器误判为已完成。
-     */
+    private val controllers = WeakHashMap<Any, IslandController>()
+    private val hookedMethods = mutableSetOf<Method>()
     private val hookStateLock = Any()
     private val contentClassLoaders =
         Collections.newSetFromMap(WeakHashMap<ClassLoader, Boolean>())
-    private val windowClassLoaders =
-        Collections.newSetFromMap(WeakHashMap<ClassLoader, Boolean>())
-
-    /** 防止本模块调用 show/hideIslandLayout 时触发自身 hook 递归判定 */
-    private val selfCalling = ThreadLocal.withInitial { false }
 
     private val handler = Handler(Looper.getMainLooper())
     private var pendingHideRunnable: Runnable? = null
@@ -140,12 +106,8 @@ object XiaomiIslandHooker {
                         val name = view.javaClass.name
                         if (name.startsWith(ISLAND_PKG_PREFIX)) {
                             hookIslandContentClass(view.javaClass.classLoader)
-                            if (name == ISLAND_CONTENT_CLASS) {
-                                trackContentView(view)
-                            }
                             if (name == ISLAND_WINDOW_CLASS) {
-                                trackWindowView(view)
-                                if (hideByLyric) view.invalidate()
+                                view.post { if (view.isAttachedToWindow) bindController(view, module) }
                             }
                         }
                         return result
@@ -153,10 +115,33 @@ object XiaomiIslandHooker {
                 })
         }
 
+        hookAppReturn(module, classLoader)
         // SystemUI 主 ClassLoader 一般加载不到插件类，失败无妨，等自举
         hookIslandContentClass(classLoader)
         publishDiag()
         YLog.info(TAG, "Initialized (HyperOS major=${detectHyperOsMajor()})")
+    }
+
+    // SystemUI 在获取退出动画目标时独立查询岛，隐藏插件窗口并不会取消该目标。
+    private fun hookAppReturn(module: XposedModule, classLoader: ClassLoader) {
+        runCatching {
+            val query = classLoader.loadClass(
+                "com.android.systemui.statusbar.notification.DynamicIslandPluginController"
+            ).getDeclaredMethod(
+                "requestHasIslandInAppOrMiniWindow", Int::class.javaPrimitiveType,
+                String::class.java, String::class.java
+            )
+            if (query.returnType != Boolean::class.javaObjectType &&
+                query.returnType != Boolean::class.javaPrimitiveType) return
+            synchronized(controllers) {
+                if (query in hookedMethods) return
+                module.hook(query).intercept { chain ->
+                    if (hideByLyric && chain.args[2] == "extra_reason_return_from_app") false
+                    else chain.proceed()
+                }
+                hookedMethods.add(query)
+            }
+        }.onFailure { YLog.info(TAG, "App return query unavailable: $it") }
     }
 
     /** 用给定 ClassLoader hook DynamicIslandContentView 的显隐方法（仅一次） */
@@ -172,165 +157,85 @@ object XiaomiIslandHooker {
                     .getOrNull() ?: return
                 val hide = runCatching { clazz.getDeclaredMethod("hideIslandLayout") }
                     .getOrNull() ?: return
-                show.isAccessible = true
-                hide.isAccessible = true
-
-                @Suppress("ObjectLiteralToLambda")
-                mod.hook(show).intercept(object : XposedInterface.Hooker {
-                    override fun intercept(chain: XposedInterface.Chain): Any? {
-                        val self = selfCalling.get() == true
-                        val thisObj = chain.thisObject
-                        if (thisObj != null) trackContentView(thisObj)
-                        if (self) return chain.proceed()
-
-                        // 系统要显示岛
-                        isShowing = true
-                        notifyIfChanged()
-                        val result = chain.proceed()
-                        // 抑制期内触发窗口根视图重绘，让 dispatchDraw 拦截立即生效，避免闪现
-                        if (hideByLyric) {
-                            collectWindowViews().forEach { runCatching { it.invalidate() } }
-                        }
-                        publishDiag()
-                        return result
-                    }
-                })
-
-                @Suppress("ObjectLiteralToLambda")
-                mod.hook(hide).intercept(object : XposedInterface.Hooker {
-                    override fun intercept(chain: XposedInterface.Chain): Any? {
-                        val self = selfCalling.get() == true
-                        val result = chain.proceed()
-                        if (!self) {
-                            // 系统主动隐藏岛
-                            isShowing = false
-                            notifyIfChanged()
-                            publishDiag()
-                        }
-                        return result
-                    }
-                })
-
+                mod.hook(show).intercept { chain ->
+                    val result = chain.proceed()
+                    isShowing = true
+                    notifyIfChanged()
+                    publishDiag()
+                    result
+                }
+                mod.hook(hide).intercept { chain ->
+                    val result = chain.proceed()
+                    isShowing = false
+                    notifyIfChanged()
+                    publishDiag()
+                    result
+                }
                 contentClassLoaders.add(classLoader)
             }
         }
+    }
 
-        hookWindowDispatchDraw(classLoader)
-        YLog.info(TAG, "Island content class hooked via ${classLoader}")
+    private fun bindController(view: View, module: XposedModule) {
+        runCatching {
+            val controller = view.javaClass.getMethod("getWindowViewController").invoke(view) ?: return
+            val type = controller.javaClass
+            synchronized(controllers) {
+                if (controller in controllers) return
+                val getState = type.getMethod("getWindowState")
+                val stateType = getState.returnType
+                val isHidden = stateType.getMethod("isTempHidden", Integer::class.java)
+                val applyHidden = type.getDeclaredMethod("applyTempHidden", Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
+                applyHidden.isAccessible = true
+
+                // 新岛和已有岛分别查询内容视图、属性两种重载；不能只发送一次收起事件。
+                for (method in stateType.declaredMethods) {
+                    if (method.name != "isTempHidden" || method.returnType != Boolean::class.javaPrimitiveType ||
+                        method in hookedMethods) continue
+                    module.hook(method).intercept { chain ->
+                        if (hideByLyric) true else chain.proceed()
+                    }
+                    hookedMethods.add(method)
+                }
+                if (applyHidden !in hookedMethods) {
+                    module.hook(applyHidden).intercept { chain ->
+                        if (hideByLyric && chain.args[0] == false) chain.proceed(arrayOf(true, false))
+                        else chain.proceed()
+                    }
+                    hookedMethods.add(applyHidden)
+                }
+                val target = IslandController(applyHidden, isHidden, getState)
+                controllers[controller] = target
+                if (hideByLyric) applyState(controller, target)
+            }
+        }.onFailure { YLog.error(TAG, "Cannot bind island window controller", it) }
         publishDiag()
     }
 
-    /**
-     * 拦截灵动岛窗口根视图的 dispatchDraw：抑制期间跳过绘制，使整岛（背景胶囊 + 内容）
-     * 不可见。绘制级拦截不会被系统的显示/动画流程重置，比 setVisibility 更稳。
-     */
-    private fun hookWindowDispatchDraw(classLoader: ClassLoader) {
-        val mod = module ?: return
-        synchronized(hookStateLock) {
-            if (windowClassLoaders.contains(classLoader)) return
-
-            val clazz = runCatching { classLoader.loadClass(ISLAND_WINDOW_CLASS) }.getOrNull()
-                ?: return
-            val method = runCatching {
-                clazz.getDeclaredMethod("dispatchDraw", Canvas::class.java)
-            }.getOrNull() ?: return
-            method.isAccessible = true
-
-            @Suppress("ObjectLiteralToLambda")
-            mod.hook(method).intercept(object : XposedInterface.Hooker {
-                override fun intercept(chain: XposedInterface.Chain): Any? {
-                    (chain.thisObject as? View)?.let { trackWindowView(it) }
-                    // 抑制期：跳过 dispatchDraw，子视图（背景 + 内容）不绘制
-                    if (hideByLyric) return null
-                    return chain.proceed()
-                }
-            })
-            windowClassLoaders.add(classLoader)
+    private fun applyState(controller: Any, target: IslandController) {
+        try {
+            // 恢复时查询插件当前状态，保留锁屏、控制中心等系统自己的收起条件。
+            val hidden = hideByLyric || target.isHidden.invoke(target.getState.invoke(controller), null) as Boolean
+            target.applyHidden.invoke(controller, hidden, false)
+        } catch (e: ReflectiveOperationException) {
+            YLog.error(TAG, "Cannot update island state", e)
         }
-        YLog.info(TAG, "Island window dispatchDraw hooked")
     }
 
     fun registerListener(listener: IslandStateChangeListener): Boolean = listeners.add(listener)
-    fun unregisterListener(listener: IslandStateChangeListener): Boolean =
-        listeners.remove(listener)
+    fun unregisterListener(listener: IslandStateChangeListener): Boolean = listeners.remove(listener)
 
-    /**
-     * 歌词显示联动：显示歌词时抑制灵动岛，恢复时让系统重新显示。
-     */
     fun setHideByLyric(shouldHide: Boolean) {
+        if (Looper.myLooper() != handler.looper) {
+            handler.post { setHideByLyric(shouldHide) }
+            return
+        }
         if (hideByLyric == shouldHide) return
-        hideByLyric = shouldHide
-
-        // dispatchDraw 拦截依据 hideByLyric 判定，改变后需触发窗口根视图重绘使其生效。
-        // 只 invalidate 已追踪的岛窗口（通常 0~1 个），不做全窗口扫描。
-        val windows = collectWindowViews()
-        for (view in windows) {
-            runCatching { view.invalidate() }
+        synchronized(controllers) {
+            hideByLyric = shouldHide
+            controllers.forEach { (controller, target) -> applyState(controller, target) }
         }
         publishDiag()
-        YLog.info(
-            TAG,
-            "setHideByLyric: $shouldHide (windowViews=${windows.size} " +
-                    "contentViews=${collectContentViews().size})"
-        )
-    }
-
-
-    private fun trackWindowView(view: View) {
-        synchronized(windowViewsLock) {
-            var exists = false
-            val iterator = windowViews.iterator()
-            while (iterator.hasNext()) {
-                val tracked = iterator.next().get()
-                if (tracked == null) iterator.remove()
-                else if (tracked === view) exists = true
-            }
-            if (!exists) {
-                windowViews.add(WeakReference(view))
-                YLog.info(TAG, "Tracked island window view: ${view.javaClass.name}")
-                if (hideByLyric) runCatching { view.invalidate() }
-            }
-        }
-    }
-
-    private fun collectWindowViews(): List<View> {
-        synchronized(windowViewsLock) {
-            val result = ArrayList<View>(windowViews.size)
-            val iterator = windowViews.iterator()
-            while (iterator.hasNext()) {
-                val view = iterator.next().get()
-                if (view == null) iterator.remove() else result.add(view)
-            }
-            return result
-        }
-    }
-
-    private fun trackContentView(view: Any) {
-        synchronized(contentViewsLock) {
-            var exists = false
-            val iterator = contentViews.iterator()
-            while (iterator.hasNext()) {
-                val tracked = iterator.next().get()
-                if (tracked == null) iterator.remove()
-                else if (tracked === view) exists = true
-            }
-            if (!exists) {
-                contentViews.add(WeakReference(view))
-                YLog.info(TAG, "Tracked island content view: ${view.javaClass.name}")
-            }
-        }
-    }
-
-    private fun collectContentViews(): List<Any> {
-        synchronized(contentViewsLock) {
-            val result = ArrayList<Any>(contentViews.size)
-            val iterator = contentViews.iterator()
-            while (iterator.hasNext()) {
-                val view = iterator.next().get()
-                if (view == null) iterator.remove() else result.add(view)
-            }
-            return result
-        }
     }
 
     private fun notifyIfChanged() {
@@ -403,13 +308,8 @@ object XiaomiIslandHooker {
                 "supported=${isXiaomiFamilyDevice() && detectHyperOsMajor() >= 3} " +
                 "hyperOsMajor=${detectHyperOsMajor()} " +
                 "attachHooked=${attachHookHandle != null} " +
-                "islandClassHooked=${isContentHooked()} drawHooked=${isWindowHooked()} " +
-                "contentViews=${collectContentViews().size} windowViews=${collectWindowViews().size} " +
+                "islandClassHooked=${isContentHooked()} controllers=${synchronized(controllers) { controllers.size }} " +
                 "isShowing=$isShowing hideByLyric=$hideByLyric"
-    }
-
-    private fun isWindowHooked(): Boolean = synchronized(hookStateLock) {
-        windowClassLoaders.isNotEmpty()
     }
 
     private fun isContentHooked(): Boolean = synchronized(hookStateLock) {

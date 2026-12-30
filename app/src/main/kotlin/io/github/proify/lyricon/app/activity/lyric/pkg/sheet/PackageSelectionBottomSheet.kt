@@ -6,6 +6,8 @@
 
 package io.github.proify.lyricon.app.activity.lyric.pkg.sheet
 
+import androidx.compose.foundation.text.input.TextFieldState
+import io.github.proify.lyricon.app.compose.SheetSearchField
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -31,7 +33,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,32 +45,26 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.proify.lyricon.app.R
-import io.github.proify.lyricon.app.compose.custom.miuix.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import io.github.proify.lyricon.app.util.LyricPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import io.github.proify.lyricon.app.compose.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 
 private val MUSIC_APP_KEYWORDS =
     listOf("music", "audio", "player", "spotify", "youtube")
 
 data class PackageSelectionUiState(
     val allApps: List<PackageItem> = emptyList(),
-    val searchQuery: String = "",
     val isLoading: Boolean = false,
     val selectedPackages: Set<String> = emptySet(),
 )
@@ -79,6 +74,7 @@ class PackageSelectionViewModel(
 ) : AndroidViewModel(app) {
     private val packageManager: PackageManager = app.packageManager
 
+    val search = TextFieldState()
     private val _uiState = MutableStateFlow(PackageSelectionUiState())
     val uiState: StateFlow<PackageSelectionUiState> = _uiState
 
@@ -101,10 +97,6 @@ class PackageSelectionViewModel(
         }
     }
 
-    fun updateSearchQuery(query: String) {
-        _uiState.value = _uiState.value.copy(searchQuery = query)
-    }
-
     fun setSelectedPackages(selectedPackages: Set<String>) {
         _uiState.value =
             _uiState.value.copy(selectedPackages = selectedPackages)
@@ -125,47 +117,47 @@ fun PackageSelectionBottomSheet(
     show: MutableState<Boolean>,
     initialSelectedPackages: Set<String> = emptySet(),
     onSelectionChanged: (Set<String>) -> Unit,
-    viewModel: PackageSelectionViewModel = viewModel(),
 ) {
-    val state by viewModel.uiState.collectAsState()
-
-    LaunchedEffect(initialSelectedPackages) {
-        viewModel.setSelectedPackages(initialSelectedPackages)
-        onSelectionChanged(viewModel.uiState.value.selectedPackages)
-    }
-
-    val categorized by remember(state.allApps) {
-        derivedStateOf {
-            categorizeApps(
-                state.allApps,
-            )
-        }
-    }
-    val context = LocalContext.current
-    val categories by remember(state.searchQuery, categorized) {
-        derivedStateOf {
-            buildCategories(
-                context = context,
-                categorized = categorized,
-                query = state.searchQuery,
-            )
-        }
-    }
-
-    WindowBottomSheet(
+    GlassBottomSheet(
+        backdrop = LocalGlassBackdrop.current,
         show = show.value,
         modifier = Modifier,
         title = stringResource(R.string.add_app_style),
-        backgroundColor = MiuixTheme.colorScheme.surface,
         onDismissRequest = { show.value = false },
         outsideMargin = BottomSheetDefaults.outsideMargin,
         insideMargin = DpSize(0.dp, 0.dp),
         enableNestedScroll = false,
         content = {
+            val viewModel: PackageSelectionViewModel = viewModel()
+            val state by viewModel.uiState.collectAsState()
+
+            LaunchedEffect(initialSelectedPackages) {
+                viewModel.setSelectedPackages(initialSelectedPackages)
+            }
+
+            val categorized by remember(state.allApps) {
+                derivedStateOf {
+                    categorizeApps(
+                        state.allApps,
+                    )
+                }
+            }
+            val context = LocalContext.current
+            val query = viewModel.search.text.toString()
+            val categories by remember(query, categorized) {
+                derivedStateOf {
+                    buildCategories(
+                        context = context,
+                        categorized = categorized,
+                        query = query,
+                    )
+                }
+            }
+
             Column {
-                PackageSearchBar(
-                    query = state.searchQuery,
-                    onQueryChange = viewModel::updateSearchQuery,
+                SheetSearchField(
+                    state = viewModel.search,
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
                 )
                 if (state.isLoading) {
                     Box(
@@ -249,14 +241,14 @@ private fun PackageSelectionItem(
     isChecked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier =
             Modifier
                 .padding(horizontal = 16.dp, vertical = 0.dp)
                 .fillMaxWidth(),
     ) {
         CheckboxPreference(
-            startActions = {
+            startAction = {
                 AsyncAppIcon(
                     application = item.applicationInfo,
                     modifier = Modifier.size(40.dp),
@@ -269,47 +261,6 @@ private fun PackageSelectionItem(
             onCheckedChange = onCheckedChange,
         )
     }
-}
-
-@Composable
-private fun PackageSearchBar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-) {
-    var localQuery by remember { mutableStateOf(query) }
-    val isExpanded = remember { mutableStateOf(false) }
-
-    LaunchedEffect(query) {
-        if (localQuery != query) localQuery = query
-    }
-
-    SearchBar(
-        modifier = Modifier.padding(bottom = 16.dp),
-        insideMargin = DpSize(16.dp, 0.dp),
-        inputField = {
-            InputField(
-                label = stringResource(id = R.string.hint_search),
-                query = localQuery,
-                onQueryChange = {
-                    localQuery = it
-                    onQueryChange(it)
-                },
-                onSearch = { isExpanded.value = false },
-                expanded = isExpanded.value,
-                onExpandedChange = { isExpanded.value = it },
-                leadingIcon = {
-                    Icon(
-                        modifier = Modifier.padding(start = 12.dp, end = 8.dp),
-                        imageVector = MiuixIcons.Search,
-                        contentDescription = stringResource(R.string.action_search),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                },
-            )
-        },
-        expanded = isExpanded.value,
-        onExpandedChange = { isExpanded.value = it },
-    ) {}
 }
 
 private data class AppCategory(

@@ -17,7 +17,7 @@ import io.github.proify.android.extensions.defaultSharedPreferences
 import io.github.proify.lyricon.app.compose.preference.rememberIntPreference
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable

@@ -17,13 +17,10 @@ import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 
-val MiuixIcons.MinusCircle: ImageVector
-    get() = MiuixIcons.Regular.MinusCircle
-
 /**
  * Miuix 风格的圆圈减号图标 (Regular)
  */
-val MiuixIcons.Regular.MinusCircle: ImageVector
+val MiuixIcons.MinusCircle: ImageVector
     get() {
         if (_minuscircleRegular != null) return _minuscircleRegular!!
 
